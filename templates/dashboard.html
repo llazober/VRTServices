@@ -1453,6 +1453,20 @@
                                     <option value="PROCESSED">Processed</option>
                                 </select>
                             </div>
+                            <div style="grid-column: 1 / -1;">
+                                <label
+                                    style="display: block; font-size: 0.72rem; font-weight: 800; text-transform: uppercase; color: #94a3b8; margin-bottom: 6px; letter-spacing: 0.5px;">LEAD SOURCE</label>
+                                <select id="add_lead_source"
+                                    style="width: 100%; background: #0b0f17; border: 1px solid rgba(255, 255, 255, 0.15); border-radius: 10px; padding: 12px 14px; font-size: 0.88rem; color: #f8fafc; font-family: 'Outfit', sans-serif; outline: none; box-sizing: border-box; cursor: pointer;">
+                                    <option value="">-- Select Lead Source --</option>
+                                    <option value="Google LSA - Call">📞 Google LSA - Call (South Florida)</option>
+                                    <option value="Google LSA - Message">💬 Google LSA - Message (South Florida)</option>
+                                    <option value="Google CPC">🎯 Google CPC (Search Ads)</option>
+                                    <option value="Website">🌐 Website</option>
+                                    <option value="Referral">🤝 Referral</option>
+                                    <option value="Walk-In / Direct">🏢 Walk-In / Direct</option>
+                                </select>
+                            </div>
                         </div>
 
                         <div style="margin-bottom: 16px;">
@@ -1565,6 +1579,20 @@
                                 </select>
                                 <div id="edit_lead_status_info"
                                     style="font-size: 0.73rem; color: #38bdf8; margin-top: 5px;"></div>
+                            </div>
+                            <div style="grid-column: 1 / -1;">
+                                <label
+                                    style="display: block; font-size: 0.72rem; font-weight: 800; text-transform: uppercase; color: #94a3b8; margin-bottom: 4px;">Lead Source</label>
+                                <select id="edit_lead_source"
+                                    style="width: 100%; background: #0b0f17; border: 1px solid rgba(255, 255, 255, 0.15); border-radius: 10px; padding: 10px 14px; font-size: 0.88rem; color: #f8fafc; font-family: 'Outfit', sans-serif; outline: none; box-sizing: border-box; cursor: pointer;">
+                                    <option value="">-- Select Lead Source --</option>
+                                    <option value="Google LSA - Call">📞 Google LSA - Call (South Florida)</option>
+                                    <option value="Google LSA - Message">💬 Google LSA - Message (South Florida)</option>
+                                    <option value="Google CPC">🎯 Google CPC (Search Ads)</option>
+                                    <option value="Website">🌐 Website</option>
+                                    <option value="Referral">🤝 Referral</option>
+                                    <option value="Walk-In / Direct">🏢 Walk-In / Direct</option>
+                                </select>
                             </div>
                         </div>
 
@@ -1905,11 +1933,16 @@
                             const statusDateDisplay = lead.status_changed_at ? formatEasternDateTimeLead(lead.status_changed_at) : (lead.created_at ? formatEasternDateTimeLead(lead.created_at) : 'Just now');
 
                             const isGoogleAdsLead = Boolean(lead.gclid || (lead.utm_source && String(lead.utm_source).toLowerCase().includes('google')));
+                            const leadSourceStr = (lead.lead_source || '').trim();
                             let attrBadgesHtml = '';
-                            if (isGoogleAdsLead) {
+                            if (leadSourceStr && leadSourceStr.toLowerCase().includes('lsa')) {
+                                attrBadgesHtml += `<span style="display:inline-flex;align-items:center;gap:4px;padding:2px 7px;border-radius:6px;font-size:0.68rem;font-weight:800;background:rgba(245,158,11,0.16);color:#fbbf24;border:1px solid rgba(245,158,11,0.38);">📍 ${escapeHtml(leadSourceStr)}</span>`;
+                            } else if (isGoogleAdsLead || leadSourceStr === 'Google CPC') {
                                 const campText = lead.utm_campaign ? ` • ${escapeHtml(lead.utm_campaign)}` : '';
                                 const gclidTitle = lead.gclid ? `GCLID: ${escapeHtml(lead.gclid)}` : 'Google Ads Lead';
                                 attrBadgesHtml += `<span title="${gclidTitle}" style="display:inline-flex;align-items:center;gap:4px;padding:2px 7px;border-radius:6px;font-size:0.68rem;font-weight:800;background:rgba(16,185,129,0.16);color:#34d399;border:1px solid rgba(16,185,129,0.35);">🎯 Google Ads${campText}</span>`;
+                            } else if (leadSourceStr) {
+                                attrBadgesHtml += `<span style="display:inline-flex;align-items:center;gap:4px;padding:2px 7px;border-radius:6px;font-size:0.68rem;font-weight:700;background:rgba(148,163,184,0.14);color:#cbd5e1;border:1px solid rgba(148,163,184,0.28);">🔗 ${escapeHtml(leadSourceStr)}</span>`;
                             } else if (lead.utm_source) {
                                 attrBadgesHtml += `<span style="display:inline-flex;align-items:center;gap:4px;padding:2px 7px;border-radius:6px;font-size:0.68rem;font-weight:700;background:rgba(148,163,184,0.14);color:#cbd5e1;border:1px solid rgba(148,163,184,0.28);">🔗 ${escapeHtml(lead.utm_source)}</span>`;
                             }
@@ -2016,6 +2049,7 @@
                         company: document.getElementById('add_lead_company').value.trim(),
                         service: document.getElementById('add_lead_service').value.trim(),
                         status: document.getElementById('add_lead_status').value,
+                        lead_source: document.getElementById('add_lead_source') ? document.getElementById('add_lead_source').value : '',
                         message: document.getElementById('add_lead_message').value.trim(),
                         notes: document.getElementById('add_lead_notes').value.trim()
                     };
@@ -2054,6 +2088,9 @@
                     document.getElementById('edit_lead_company').value = lead.company || '';
                     document.getElementById('edit_lead_service').value = lead.service || '';
                     document.getElementById('edit_lead_status').value = (lead.status || 'IN_REVIEW').toUpperCase();
+                    if (document.getElementById('edit_lead_source')) {
+                        document.getElementById('edit_lead_source').value = lead.lead_source || '';
+                    }
                     document.getElementById('edit_lead_message').value = lead.message || '';
                     document.getElementById('edit_lead_notes').value = lead.notes || '';
                     document.getElementById('edit_lead_ai_proposal').value = lead.ai_proposal || '';
@@ -2086,6 +2123,7 @@
                         company: document.getElementById('edit_lead_company').value.trim(),
                         service: document.getElementById('edit_lead_service').value.trim(),
                         status: document.getElementById('edit_lead_status').value,
+                        lead_source: document.getElementById('edit_lead_source') ? document.getElementById('edit_lead_source').value : '',
                         message: document.getElementById('edit_lead_message').value.trim(),
                         notes: document.getElementById('edit_lead_notes').value.trim(),
                         ai_proposal: document.getElementById('edit_lead_ai_proposal').value

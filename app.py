@@ -1627,6 +1627,7 @@ def init_leads_table():
                 ALTER TABLE leads ADD COLUMN IF NOT EXISTS utm_term VARCHAR(200);
                 ALTER TABLE leads ADD COLUMN IF NOT EXISTS gclid VARCHAR(255);
                 ALTER TABLE leads ADD COLUMN IF NOT EXISTS lead_language VARCHAR(10);
+                ALTER TABLE leads ADD COLUMN IF NOT EXISTS lead_source VARCHAR(100);
             """)
             conn.commit()
     except Exception as e:
@@ -10804,7 +10805,6 @@ def format_invoice_email_html(invoice: dict, customer: dict) -> str:
         badge_html = '<span style="display: inline-block; font-size: 14px; font-weight: 700; background: #1e293b; color: #38bdf8; padding: 6px 14px; border-radius: 6px; border: 1px solid #334155;">INVOICE</span>'
         totals_table_html = f"""
             <table style="width: 100%; border-collapse: collapse; margin-top: 16px;">
-                <tr>
                     <td style="text-align: right; font-size: 14px; color: #64748b; font-weight: 600;">Total Amount Due:</td>
                     <td style="text-align: right; font-size: 22px; color: #0f172a; font-weight: 800; width: 160px;">${total_amount:,.2f} <span style="font-size: 12px; color: #64748b; font-weight: 400;">USD</span></td>
                 </tr>
@@ -11989,12 +11989,13 @@ async def list_leads_endpoint(request: Request):
                 ALTER TABLE leads ADD COLUMN IF NOT EXISTS utm_term VARCHAR(200);
                 ALTER TABLE leads ADD COLUMN IF NOT EXISTS gclid VARCHAR(255);
                 ALTER TABLE leads ADD COLUMN IF NOT EXISTS lead_language VARCHAR(10);
+                ALTER TABLE leads ADD COLUMN IF NOT EXISTS lead_source VARCHAR(100);
             """)
             conn.commit()
 
             cur.execute("""
                 SELECT id, name, email, phone, company, service, status, message, notes, ai_proposal,
-                       utm_source, utm_medium, utm_campaign, utm_term, gclid, lead_language,
+                       utm_source, utm_medium, utm_campaign, utm_term, gclid, lead_language, lead_source,
                        to_char(status_changed_at AT TIME ZONE 'America/New_York', 'YYYY-MM-DD HH24:MI:SS') as status_changed_at,
                        GREATEST(0, FLOOR(EXTRACT(EPOCH FROM (CURRENT_TIMESTAMP - COALESCE(status_changed_at, created_at, CURRENT_TIMESTAMP))) / 86400))::int as days_in_status,
                        to_char(created_at AT TIME ZONE 'America/New_York', 'YYYY-MM-DD HH24:MI:SS') as created_at,
@@ -12040,6 +12041,7 @@ async def create_lead_endpoint(request: Request):
     status = str(body.get("status", "IN_REVIEW")).strip() or "IN_REVIEW"
     message = str(body.get("message", "")).strip()
     notes = str(body.get("notes", "")).strip()
+    lead_source = str(body.get("lead_source", "")).strip()[:100] or None
 
     if not name or not email or not service:
         raise HTTPException(status_code=400, detail="Full Name, Email Address, and Service are required.")
@@ -12049,13 +12051,13 @@ async def create_lead_endpoint(request: Request):
         conn = get_db_connection("VRT")
         with conn.cursor(cursor_factory=RealDictCursor) as cur:
             cur.execute("""
-                INSERT INTO leads (name, email, phone, company, service, status, message, notes, status_changed_at, created_at, updated_at)
-                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
-                RETURNING id, name, email, phone, company, service, status, message, notes, ai_proposal,
+                INSERT INTO leads (name, email, phone, company, service, status, message, notes, lead_source, status_changed_at, created_at, updated_at)
+                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
+                RETURNING id, name, email, phone, company, service, status, message, notes, ai_proposal, lead_source,
                           to_char(status_changed_at AT TIME ZONE 'America/New_York', 'YYYY-MM-DD HH24:MI:SS') as status_changed_at,
                           0 as days_in_status,
                           to_char(created_at AT TIME ZONE 'America/New_York', 'YYYY-MM-DD HH24:MI:SS') as created_at;
-            """, (name, email, phone, company, service, status, message, notes))
+            """, (name, email, phone, company, service, status, message, notes, lead_source))
             new_lead = dict(cur.fetchone())
             conn.commit()
 
@@ -12107,7 +12109,7 @@ async def get_lead_endpoint(lead_id: str, request: Request):
         with conn.cursor(cursor_factory=RealDictCursor) as cur:
             cur.execute("""
                 SELECT id, name, email, phone, company, service, status, message, notes, ai_proposal,
-                       utm_source, utm_medium, utm_campaign, utm_term, gclid, lead_language,
+                       utm_source, utm_medium, utm_campaign, utm_term, gclid, lead_language, lead_source,
                        to_char(status_changed_at AT TIME ZONE 'America/New_York', 'YYYY-MM-DD HH24:MI:SS') as status_changed_at,
                        GREATEST(0, FLOOR(EXTRACT(EPOCH FROM (CURRENT_TIMESTAMP - COALESCE(status_changed_at, created_at, CURRENT_TIMESTAMP))) / 86400))::int as days_in_status,
                        to_char(created_at AT TIME ZONE 'America/New_York', 'YYYY-MM-DD HH24:MI:SS') as created_at,
@@ -12158,16 +12160,17 @@ async def update_lead_endpoint(lead_id: str, request: Request):
                     message = COALESCE(%s, message),
                     notes = COALESCE(%s, notes),
                     ai_proposal = COALESCE(%s, ai_proposal),
+                    lead_source = COALESCE(%s, lead_source),
                     updated_at = CURRENT_TIMESTAMP
                 WHERE id = %s
-                RETURNING id, name, email, phone, company, service, status, message, notes, ai_proposal,
+                RETURNING id, name, email, phone, company, service, status, message, notes, ai_proposal, lead_source,
                           to_char(status_changed_at AT TIME ZONE 'America/New_York', 'YYYY-MM-DD HH24:MI:SS') as status_changed_at,
                           GREATEST(0, FLOOR(EXTRACT(EPOCH FROM (CURRENT_TIMESTAMP - COALESCE(status_changed_at, CURRENT_TIMESTAMP))) / 86400))::int as days_in_status,
                           to_char(updated_at AT TIME ZONE 'America/New_York', 'YYYY-MM-DD HH24:MI:SS') as updated_at;
             """, (
                 body.get("name"), body.get("email"), body.get("phone"), body.get("company"),
                 body.get("service"), body.get("status"), status_is_changing, body.get("message"), body.get("notes"),
-                body.get("aiProposal") or body.get("ai_proposal"), int(lead_id)
+                body.get("aiProposal") or body.get("ai_proposal"), body.get("lead_source"), int(lead_id)
             ))
             updated = cur.fetchone()
             conn.commit()
@@ -17211,6 +17214,8 @@ async def contact_us(req: ContactUsRequest):
         note_parts.append(f"Lang: {lead_lang_val}")
     notes_val = " | ".join(note_parts)
 
+    lead_source_val = "Google CPC" if (gclid_val or (utm_source_val and "google" in utm_source_val.lower())) else "Website"
+
     lead_id = None
     # 1. Automatically save into the Leads Pipeline
     conn = None
@@ -17220,10 +17225,10 @@ async def contact_us(req: ContactUsRequest):
             cur.execute("""
                 INSERT INTO leads (
                     name, email, phone, company, service, status, message, notes,
-                    utm_source, utm_medium, utm_campaign, utm_term, gclid, lead_language,
+                    utm_source, utm_medium, utm_campaign, utm_term, gclid, lead_language, lead_source,
                     status_changed_at, created_at, updated_at
                 )
-                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
+                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
                 RETURNING id;
             """, (
                 req.name.strip(),
@@ -17240,6 +17245,7 @@ async def contact_us(req: ContactUsRequest):
                 utm_term_val,
                 gclid_val,
                 lead_lang_val,
+                lead_source_val,
             ))
             row = cur.fetchone()
             if row:
