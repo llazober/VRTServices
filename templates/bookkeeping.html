@@ -1,0 +1,1013 @@
+<!DOCTYPE html>
+<html lang="{{ default_lang or 'en' }}">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% if default_lang == 'es' %}Contabilidad Mensual para Negocios en Florida y EE. UU. | VRT Services{% else %}Monthly Bookkeeping Services for Small Businesses (FL &amp; US) | VRT Services{% endif %}</title>
+    <meta name="description" content="{% if default_lang == 'es' %}Servicios remotos de contabilidad mensual, conciliación bancaria, estados financieros y limpieza de QuickBooks para pequeñas empresas en Florida y todo EE. UU.{% else %}Remote monthly bookkeeping, bank reconciliation, monthly P&amp;L statements, and QuickBooks cleanup for small businesses across Florida and the US. Plans starting at $300/mo.{% endif %}">
+    <link rel="alternate" hreflang="en" href="https://vrtservices12.com/bookkeeping">
+    <link rel="alternate" hreflang="es" href="https://vrtservices12.com/es/bookkeeping">
+    <link rel="alternate" hreflang="x-default" href="https://vrtservices12.com/bookkeeping">
+
+    <!-- Google DataLayer Init -->
+    <script>
+        window.dataLayer = window.dataLayer || [];
+        function gtag(){dataLayer.push(arguments);}
+    </script>
+    {% if gtm_container_id %}
+    <!-- Google Tag Manager -->
+    <script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+    new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+    j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+    'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+    })(window,document,'script','dataLayer','{{ gtm_container_id }}');</script>
+    {% endif %}
+    {% if google_ads_id %}
+    <!-- Google Ads Global Site Tag -->
+    <script async src="https://www.googletagmanager.com/gtag/js?id={{ google_ads_id }}"></script>
+    <script>
+        gtag('js', new Date());
+        gtag('config', '{{ google_ads_id }}');
+    </script>
+    {% endif %}
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <style>
+        :root {
+            --bg-color: #08090d;
+            --card-bg: rgba(18, 22, 33, 0.78);
+            --border-color: rgba(255, 255, 255, 0.09);
+            --primary-grad: linear-gradient(135deg, #0284c7, #2563eb);
+            --cyan-grad: linear-gradient(135deg, #00f2fe, #4facfe);
+            --emerald-grad: linear-gradient(135deg, #10b981, #059669);
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        html { scroll-behavior: smooth; }
+
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background-color: var(--bg-color);
+            background-image:
+                radial-gradient(circle at 12% 10%, rgba(2, 132, 199, 0.18) 0%, transparent 45%),
+                radial-gradient(circle at 88% 20%, rgba(16, 185, 129, 0.12) 0%, transparent 42%),
+                radial-gradient(circle at 50% 90%, rgba(127, 0, 255, 0.10) 0%, transparent 50%);
+            color: var(--text-main);
+            min-height: 100vh;
+            line-height: 1.6;
+            overflow-x: hidden;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 24px;
+        }
+
+        /* Header */
+        header.lp-header {
+            padding: 20px 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+            background: rgba(8, 9, 13, 0.75);
+            backdrop-filter: blur(14px);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .header-inner {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 16px;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            text-decoration: none;
+        }
+
+        .brand-icon {
+            width: 42px;
+            height: 42px;
+            border-radius: 12px;
+            background: var(--primary-grad);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 0 20px rgba(56, 189, 248, 0.3);
+        }
+
+        .brand-icon svg { width: 22px; height: 22px; fill: #fff; }
+        .brand-name { font-family: 'Outfit', sans-serif; font-size: 1.25rem; font-weight: 900; color: #fff; line-height: 1.1; }
+        .brand-tag { font-size: 0.7rem; color: #38bdf8; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; }
+
+        .header-actions {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .lang-switch {
+            display: inline-flex;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--border-color);
+            border-radius: 10px;
+            padding: 3px;
+        }
+
+        .lang-btn {
+            background: transparent;
+            border: none;
+            color: var(--text-muted);
+            font-size: 0.78rem;
+            font-weight: 800;
+            padding: 6px 12px;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .lang-btn.active {
+            background: var(--primary-grad);
+            color: #fff;
+        }
+
+        .btn-cta-sm {
+            padding: 10px 18px;
+            border-radius: 10px;
+            background: var(--emerald-grad);
+            color: #fff;
+            text-decoration: none;
+            font-weight: 800;
+            font-size: 0.84rem;
+            box-shadow: 0 4px 18px rgba(16, 185, 129, 0.3);
+            transition: transform 0.2s;
+        }
+
+        .btn-cta-sm:hover { transform: translateY(-1px); }
+
+        /* Hero Section */
+        .hero {
+            padding: 56px 0 64px;
+        }
+
+        .hero-grid {
+            display: grid;
+            grid-template-columns: 1.1fr 0.9fr;
+            gap: 44px;
+            align-items: start;
+        }
+
+        .trust-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 7px 14px;
+            border-radius: 999px;
+            background: rgba(56, 189, 248, 0.12);
+            border: 1px solid rgba(56, 189, 248, 0.32);
+            color: #38bdf8;
+            font-size: 0.78rem;
+            font-weight: 800;
+            letter-spacing: 0.04em;
+            text-transform: uppercase;
+            margin-bottom: 18px;
+        }
+
+        .hero h1 {
+            font-family: 'Outfit', sans-serif;
+            font-size: clamp(2.1rem, 4vw, 3.25rem);
+            font-weight: 900;
+            line-height: 1.12;
+            letter-spacing: -0.02em;
+            margin-bottom: 18px;
+        }
+
+        .hero h1 span.accent {
+            background: var(--cyan-grad);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .hero-sub {
+            color: var(--text-muted);
+            font-size: 1.05rem;
+            margin-bottom: 26px;
+            max-width: 560px;
+        }
+
+        .checklist {
+            list-style: none;
+            display: grid;
+            gap: 12px;
+            margin-bottom: 28px;
+        }
+
+        .checklist li {
+            display: flex;
+            align-items: flex-start;
+            gap: 12px;
+            font-size: 0.95rem;
+            color: #e2e8f0;
+        }
+
+        .chk-icon {
+            width: 22px;
+            height: 22px;
+            border-radius: 50%;
+            background: rgba(16, 185, 129, 0.18);
+            border: 1px solid rgba(16, 185, 129, 0.45);
+            color: #34d399;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.75rem;
+            font-weight: 900;
+            flex-shrink: 0;
+            margin-top: 2px;
+        }
+
+        .price-anchor {
+            display: inline-flex;
+            align-items: center;
+            gap: 12px;
+            padding: 14px 18px;
+            border-radius: 14px;
+            background: rgba(16, 185, 129, 0.09);
+            border: 1px solid rgba(16, 185, 129, 0.3);
+            margin-bottom: 20px;
+        }
+
+        .price-anchor strong {
+            font-family: 'Outfit', sans-serif;
+            font-size: 1.15rem;
+            color: #34d399;
+        }
+
+        .price-anchor span {
+            font-size: 0.85rem;
+            color: #cbd5e1;
+        }
+
+        /* Lead Form Card */
+        .form-card {
+            background: var(--card-bg);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(56, 189, 248, 0.25);
+            border-radius: 22px;
+            padding: 28px;
+            box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+        }
+
+        .form-card h2 {
+            font-family: 'Outfit', sans-serif;
+            font-size: 1.45rem;
+            font-weight: 800;
+            margin-bottom: 6px;
+        }
+
+        .form-card p.form-sub {
+            color: var(--text-muted);
+            font-size: 0.86rem;
+            margin-bottom: 20px;
+        }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+        }
+
+        .form-group {
+            margin-bottom: 12px;
+        }
+
+        .form-group.full {
+            grid-column: 1 / -1;
+        }
+
+        .form-group label {
+            display: block;
+            font-size: 0.74rem;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            color: #94a3b8;
+            margin-bottom: 5px;
+        }
+
+        .form-group input,
+        .form-group select,
+        .form-group textarea {
+            width: 100%;
+            background: rgba(10, 14, 23, 0.85);
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            border-radius: 10px;
+            padding: 11px 13px;
+            color: #f8fafc;
+            font-family: inherit;
+            font-size: 0.9rem;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        .form-group input:focus,
+        .form-group select:focus,
+        .form-group textarea:focus {
+            border-color: #38bdf8;
+        }
+
+        .math-box {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            background: rgba(56, 189, 248, 0.08);
+            border: 1px solid rgba(56, 189, 248, 0.25);
+            border-radius: 10px;
+            padding: 10px 14px;
+            margin-bottom: 14px;
+        }
+
+        .math-box label {
+            margin: 0;
+            font-size: 0.82rem;
+            color: #e2e8f0;
+            text-transform: none;
+            letter-spacing: 0;
+        }
+
+        .math-box input {
+            width: 90px;
+            text-align: center;
+            font-weight: 800;
+        }
+
+        .btn-submit {
+            width: 100%;
+            padding: 14px 20px;
+            border: none;
+            border-radius: 12px;
+            background: var(--primary-grad);
+            color: #fff;
+            font-family: 'Outfit', sans-serif;
+            font-size: 1rem;
+            font-weight: 800;
+            cursor: pointer;
+            box-shadow: 0 10px 28px rgba(37, 99, 235, 0.4);
+            transition: all 0.2s;
+        }
+
+        .btn-submit:hover { transform: translateY(-1px); filter: brightness(1.08); }
+        .btn-submit:disabled { opacity: 0.65; cursor: not-allowed; }
+
+        .alert-box {
+            display: none;
+            padding: 12px 14px;
+            border-radius: 10px;
+            font-size: 0.86rem;
+            font-weight: 700;
+            margin-bottom: 14px;
+        }
+
+        .alert-error {
+            background: rgba(239, 68, 68, 0.16);
+            border: 1px solid rgba(239, 68, 68, 0.4);
+            color: #fca5a5;
+        }
+
+        .alert-success {
+            background: rgba(16, 185, 129, 0.16);
+            border: 1px solid rgba(16, 185, 129, 0.4);
+            color: #6ee7b7;
+        }
+
+        .form-footnote {
+            text-align: center;
+            font-size: 0.76rem;
+            color: #64748b;
+            margin-top: 10px;
+        }
+
+        /* Sections */
+        section.band {
+            padding: 56px 0;
+            border-top: 1px solid rgba(255, 255, 255, 0.06);
+        }
+
+        .section-title {
+            font-family: 'Outfit', sans-serif;
+            font-size: clamp(1.6rem, 3vw, 2.2rem);
+            font-weight: 800;
+            text-align: center;
+            margin-bottom: 10px;
+        }
+
+        .section-sub {
+            text-align: center;
+            color: var(--text-muted);
+            max-width: 640px;
+            margin: 0 auto 36px;
+            font-size: 0.96rem;
+        }
+
+        .cards-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 18px;
+        }
+
+        .info-card {
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 18px;
+            padding: 24px 20px;
+        }
+
+        .info-card .icon {
+            font-size: 1.6rem;
+            margin-bottom: 12px;
+        }
+
+        .info-card h3 {
+            font-family: 'Outfit', sans-serif;
+            font-size: 1.08rem;
+            font-weight: 800;
+            margin-bottom: 8px;
+            color: #fff;
+        }
+
+        .info-card p {
+            font-size: 0.86rem;
+            color: var(--text-muted);
+        }
+
+        .steps-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 20px;
+        }
+
+        .step-num {
+            display: inline-flex;
+            width: 34px;
+            height: 34px;
+            border-radius: 10px;
+            background: rgba(56, 189, 248, 0.16);
+            border: 1px solid rgba(56, 189, 248, 0.35);
+            color: #38bdf8;
+            font-family: 'Outfit', sans-serif;
+            font-weight: 900;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 12px;
+        }
+
+        .faq-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 18px;
+        }
+
+        footer.lp-footer {
+            padding: 32px 0;
+            border-top: 1px solid rgba(255, 255, 255, 0.06);
+            text-align: center;
+            color: #64748b;
+            font-size: 0.84rem;
+        }
+
+        footer.lp-footer a {
+            color: #38bdf8;
+            text-decoration: none;
+        }
+
+        @media (max-width: 960px) {
+            .hero-grid { grid-template-columns: 1fr; gap: 32px; }
+            .cards-grid { grid-template-columns: repeat(2, 1fr); }
+            .steps-grid, .faq-grid { grid-template-columns: 1fr; }
+        }
+
+        @media (max-width: 600px) {
+            .form-grid { grid-template-columns: 1fr; }
+            .cards-grid { grid-template-columns: 1fr; }
+            .btn-cta-sm { display: none; }
+        }
+    </style>
+</head>
+
+<body>
+    {% if gtm_container_id %}
+    <noscript><iframe src="https://www.googletagmanager.com/ns.html?id={{ gtm_container_id }}" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+    {% endif %}
+
+    <!-- Header -->
+    <header class="lp-header">
+        <div class="container header-inner">
+            <a href="/" class="brand">
+                <div class="brand-icon">
+                    <svg viewBox="0 0 24 24"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-5 14H7v-2h7v2zm3-4H7v-2h10v2zm0-4H7V7h10v2z"/></svg>
+                </div>
+                <div>
+                    <div class="brand-name">VRT Services</div>
+                    <div class="brand-tag" data-i18n="brandTag">Monthly Bookkeeping • FL &amp; US</div>
+                </div>
+            </a>
+
+            <div class="header-actions">
+                <div class="lang-switch" role="group" aria-label="Language switcher">
+                    <button type="button" class="lang-btn" id="btnLangEn" onclick="setLanguage('en')">EN</button>
+                    <button type="button" class="lang-btn" id="btnLangEs" onclick="setLanguage('es')">ES</button>
+                </div>
+                <a href="#bookkeepingFormCard" class="btn-cta-sm" data-i18n="headerCta">Free 15-Min Review</a>
+            </div>
+        </div>
+    </header>
+
+    <!-- Hero + Lead Capture Form -->
+    <main>
+        <section class="hero">
+            <div class="container hero-grid">
+                <div>
+                    <div class="trust-pill" data-i18n="trustPill">🇺🇸 Remote Monthly Bookkeeping • Florida &amp; All 50 States</div>
+                    <h1 data-i18n-html="heroTitle">Stress-Free <span class="accent">Monthly Bookkeeping</span> for US Small Businesses</h1>
+                    <p class="hero-sub" data-i18n="heroSub">
+                        Stop spending weekends in spreadsheets or worrying about IRS audits. Our dedicated bookkeeping specialists reconcile your accounts, deliver clean monthly financial statements, and keep your books 100% tax-ready year-round.
+                    </p>
+
+                    <ul class="checklist">
+                        <li>
+                            <span class="chk-icon">✓</span>
+                            <span data-i18n="chk1">Monthly bank, credit card, and merchant account reconciliation</span>
+                        </li>
+                        <li>
+                            <span class="chk-icon">✓</span>
+                            <span data-i18n="chk2">Accurate monthly Profit &amp; Loss (P&amp;L), Balance Sheet, and Cash Flow reports</span>
+                        </li>
+                        <li>
+                            <span class="chk-icon">✓</span>
+                            <span data-i18n="chk3">QuickBooks Online &amp; 24/7 access to your secure My Books client portal</span>
+                        </li>
+                        <li>
+                            <span class="chk-icon">✓</span>
+                            <span data-i18n="chk4">Behind on your books? Fast QuickBooks catch-up &amp; cleanup available</span>
+                        </li>
+                    </ul>
+
+                    <div class="price-anchor">
+                        <div>
+                            <strong data-i18n="priceTitle">Monthly Plans Starting at $300/mo</strong><br>
+                            <span data-i18n="priceSub">Transparent flat monthly pricing • No long-term lock-in contracts • Bilingual EN/ES support</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- B2B Lead Form -->
+                <div class="form-card" id="bookkeepingFormCard">
+                    <h2 data-i18n="formTitle">Book Your Free 15-Min Bookkeeping Review</h2>
+                    <p class="form-sub" data-i18n="formSub">Tell us about your business and receive a transparent monthly quote within 1 business day.</p>
+
+                    <div id="bkErrorBox" class="alert-box alert-error"></div>
+                    <div id="bkSuccessBox" class="alert-box alert-success"></div>
+
+                    <form id="bookkeepingLeadForm" onsubmit="submitBookkeepingLead(event)" novalidate>
+                        <!-- Honeypot anti-bot field -->
+                        <div style="position:absolute;left:-9999px;opacity:0;pointer-events:none;" aria-hidden="true">
+                            <input type="text" id="bk_website_hp" name="website" tabindex="-1" autocomplete="off">
+                        </div>
+
+                        <div class="form-grid">
+                            <div class="form-group">
+                                <label for="bk_name" data-i18n="lblName">Full Name *</label>
+                                <input type="text" id="bk_name" required placeholder="John Smith">
+                            </div>
+                            <div class="form-group">
+                                <label for="bk_company" data-i18n="lblCompany">Company / Business Name *</label>
+                                <input type="text" id="bk_company" required placeholder="Acme Services LLC">
+                            </div>
+                            <div class="form-group">
+                                <label for="bk_email" data-i18n="lblEmail">Business Email *</label>
+                                <input type="email" id="bk_email" required placeholder="john@company.com">
+                            </div>
+                            <div class="form-group">
+                                <label for="bk_phone" data-i18n="lblPhone">Phone Number *</label>
+                                <input type="tel" id="bk_phone" required placeholder="(305) 555-0199">
+                            </div>
+                            <div class="form-group full">
+                                <label for="bk_size" data-i18n="lblSize">Business Profile / Monthly Volume *</label>
+                                <select id="bk_size" required>
+                                    <option value="Solo / LLC (Under 50 tx/mo)" data-i18n="opt1">Solo / LLC — Under 50 monthly transactions</option>
+                                    <option value="Growing Business (50-200 tx/mo)" data-i18n="opt2">Growing Business — 50 to 200 monthly transactions</option>
+                                    <option value="Established S-Corp/C-Corp (200+ tx/mo)" data-i18n="opt3">Established S-Corp / C-Corp — 200+ monthly transactions</option>
+                                    <option value="Catch-Up / QuickBooks Cleanup Needed" data-i18n="opt4">Behind on books — Need Catch-Up / QuickBooks Cleanup first</option>
+                                </select>
+                            </div>
+                            <div class="form-group full">
+                                <label for="bk_message" data-i18n="lblMsg">How can we help? (Optional)</label>
+                                <textarea id="bk_message" rows="2" placeholder="e.g. Monthly bookkeeping for our LLC, QuickBooks cleanup, or moving from spreadsheets..."></textarea>
+                            </div>
+                        </div>
+
+                        <div class="math-box">
+                            <label for="bk_math_ans" id="bkMathLabel">Security check: What is 3 + 4?</label>
+                            <input type="number" id="bk_math_ans" required placeholder="?">
+                        </div>
+
+                        <button type="submit" id="bkSubmitBtn" class="btn-submit" data-i18n="btnSubmit">
+                            Request My Free Bookkeeping Quote →
+                        </button>
+                        <div class="form-footnote" data-i18n="formFoot">🔒 100% confidential. No spam, no obligation.</div>
+                    </form>
+                </div>
+            </div>
+        </section>
+
+        <!-- Deliverables -->
+        <section class="band">
+            <div class="container">
+                <h2 class="section-title" data-i18n="delivTitle">Everything Included in Your Monthly Bookkeeping Plan</h2>
+                <p class="section-sub" data-i18n="delivSub">Built for busy US business owners who want clean numbers, zero tax-season surprises, and a responsive bilingual team.</p>
+
+                <div class="cards-grid">
+                    <div class="info-card">
+                        <div class="icon">🏦</div>
+                        <h3 data-i18n="c1Title">Monthly Reconciliations</h3>
+                        <p data-i18n="c1Desc">Every checking, savings, credit card, and merchant account categorized accurately and reconciled every month.</p>
+                    </div>
+                    <div class="info-card">
+                        <div class="icon">📊</div>
+                        <h3 data-i18n="c2Title">Monthly Financial Reports</h3>
+                        <p data-i18n="c2Desc">Clear Profit &amp; Loss, Balance Sheet, and Cash Flow reports so you always know your real margins and cash position.</p>
+                    </div>
+                    <div class="info-card">
+                        <div class="icon">💻</div>
+                        <h3 data-i18n="c3Title">QuickBooks &amp; My Books Portal</h3>
+                        <p data-i18n="c3Desc">Seamless QuickBooks Online support plus 24/7 document upload and financial visibility in your VRT client portal.</p>
+                    </div>
+                    <div class="info-card">
+                        <div class="icon">🧹</div>
+                        <h3 data-i18n="c4Title">Catch-Up &amp; Tax-Ready Books</h3>
+                        <p data-i18n="c4Desc">Behind by months or years? We clean up historical transactions and hand you spotless, audit-ready books for tax season.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- How It Works -->
+        <section class="band">
+            <div class="container">
+                <h2 class="section-title" data-i18n="stepsTitle">How We Get Your Books Clean in 3 Simple Steps</h2>
+                <p class="section-sub" data-i18n="stepsSub">100% remote onboarding across Florida and all 50 US states.</p>
+
+                <div class="steps-grid">
+                    <div class="info-card">
+                        <div class="step-num">1</div>
+                        <h3 data-i18n="s1Title">Free 15-Min Discovery Call</h3>
+                        <p data-i18n="s1Desc">We review your business entity, bank accounts, and current bookkeeping setup and give you a clear flat monthly quote.</p>
+                    </div>
+                    <div class="info-card">
+                        <div class="step-num">2</div>
+                        <h3 data-i18n="s2Title">Secure Setup &amp; Cleanup</h3>
+                        <p data-i18n="s2Desc">We connect your accounts securely, clean up any uncategorized transactions, and align your Chart of Accounts.</p>
+                    </div>
+                    <div class="info-card">
+                        <div class="step-num">3</div>
+                        <h3 data-i18n="s3Title">Monthly Books Delivered</h3>
+                        <p data-i18n="s3Desc">Every month, we reconcile your books and deliver your financial package—ready for loans, investors, and tax filing.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- FAQ -->
+        <section class="band">
+            <div class="container">
+                <h2 class="section-title" data-i18n="faqTitle">Frequently Asked Questions</h2>
+                <p class="section-sub" data-i18n="faqSub">Quick answers before your discovery review.</p>
+
+                <div class="faq-grid">
+                    <div class="info-card">
+                        <h3 data-i18n="f1Q">Do you work with businesses outside Florida?</h3>
+                        <p data-i18n="f1A">Yes! While our headquarters is in Florida, we serve LLCs, S-Corps, and small businesses remotely across all 50 US states.</p>
+                    </div>
+                    <div class="info-card">
+                        <h3 data-i18n="f2Q">What if I am months behind on my bookkeeping?</h3>
+                        <p data-i18n="f2A">No problem. We offer a fixed-price Catch-Up &amp; QuickBooks Cleanup to bring your prior months current, then transition you smoothly to a monthly plan.</p>
+                    </div>
+                    <div class="info-card">
+                        <h3 data-i18n="f3Q">Can we communicate in Spanish or English?</h3>
+                        <p data-i18n="f3A">Absolutely. Our bookkeeping and accounting team is 100% bilingual in English and Spanish.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <footer class="lp-footer">
+        <div class="container">
+            <p>&copy; 2026 VRT Services LLC &bull; <a href="/">vrtservices12.com</a> &bull; <span data-i18n="footerNote">Remote Monthly Bookkeeping for US Small Businesses</span></p>
+        </div>
+    </footer>
+
+    <script>
+        const GOOGLE_ADS_ID = "{{ google_ads_id or '' }}";
+        const GOOGLE_ADS_CONVERSION_LABEL = "{{ google_ads_conversion_label or '' }}";
+        let currentLang = "{{ default_lang or 'en' }}";
+        let mathN1 = 0, mathN2 = 0;
+
+        // Capture UTM & GCLID parameters from URL and persist in sessionStorage
+        (function captureAttribution() {
+            const params = new URLSearchParams(window.location.search);
+            const keys = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'gclid'];
+            keys.forEach(k => {
+                const v = params.get(k);
+                if (v && v.trim()) {
+                    try { sessionStorage.setItem('vrt_' + k, v.trim()); } catch (_) {}
+                }
+            });
+            const urlLang = params.get('lang');
+            if (urlLang && (urlLang.toLowerCase() === 'es' || urlLang.toLowerCase() === 'en')) {
+                currentLang = urlLang.toLowerCase();
+            }
+        })();
+
+        function getAttr(k) {
+            const params = new URLSearchParams(window.location.search);
+            const direct = params.get(k);
+            if (direct && direct.trim()) return direct.trim();
+            try { return sessionStorage.getItem('vrt_' + k) || ''; } catch (_) { return ''; }
+        }
+
+        const TRANSLATIONS = {
+            en: {
+                brandTag: "Monthly Bookkeeping • FL & US",
+                headerCta: "Free 15-Min Review",
+                trustPill: "🇺🇸 Remote Monthly Bookkeeping • Florida & All 50 States",
+                heroTitle: 'Stress-Free <span class="accent">Monthly Bookkeeping</span> for US Small Businesses',
+                heroSub: "Stop spending weekends in spreadsheets or worrying about IRS audits. Our dedicated bookkeeping specialists reconcile your accounts, deliver clean monthly financial statements, and keep your books 100% tax-ready year-round.",
+                chk1: "Monthly bank, credit card, and merchant account reconciliation",
+                chk2: "Accurate monthly Profit & Loss (P&L), Balance Sheet, and Cash Flow reports",
+                chk3: "QuickBooks Online & 24/7 access to your secure My Books client portal",
+                chk4: "Behind on your books? Fast QuickBooks catch-up & cleanup available",
+                priceTitle: "Monthly Plans Starting at $300/mo",
+                priceSub: "Transparent flat monthly pricing • No long-term lock-in contracts • Bilingual EN/ES support",
+                formTitle: "Book Your Free 15-Min Bookkeeping Review",
+                formSub: "Tell us about your business and receive a transparent monthly quote within 1 business day.",
+                lblName: "Full Name *",
+                lblCompany: "Company / Business Name *",
+                lblEmail: "Business Email *",
+                lblPhone: "Phone Number *",
+                lblSize: "Business Profile / Monthly Volume *",
+                opt1: "Solo / LLC — Under 50 monthly transactions",
+                opt2: "Growing Business — 50 to 200 monthly transactions",
+                opt3: "Established S-Corp / C-Corp — 200+ monthly transactions",
+                opt4: "Behind on books — Need Catch-Up / QuickBooks Cleanup first",
+                lblMsg: "How can we help? (Optional)",
+                btnSubmit: "Request My Free Bookkeeping Quote →",
+                formFoot: "🔒 100% confidential. No spam, no obligation.",
+                delivTitle: "Everything Included in Your Monthly Bookkeeping Plan",
+                delivSub: "Built for busy US business owners who want clean numbers, zero tax-season surprises, and a responsive bilingual team.",
+                c1Title: "Monthly Reconciliations",
+                c1Desc: "Every checking, savings, credit card, and merchant account categorized accurately and reconciled every month.",
+                c2Title: "Monthly Financial Reports",
+                c2Desc: "Clear Profit & Loss, Balance Sheet, and Cash Flow reports so you always know your real margins and cash position.",
+                c3Title: "QuickBooks & My Books Portal",
+                c3Desc: "Seamless QuickBooks Online support plus 24/7 document upload and financial visibility in your VRT client portal.",
+                c4Title: "Catch-Up & Tax-Ready Books",
+                c4Desc: "Behind by months or years? We clean up historical transactions and hand you spotless, audit-ready books for tax season.",
+                stepsTitle: "How We Get Your Books Clean in 3 Simple Steps",
+                stepsSub: "100% remote onboarding across Florida and all 50 US states.",
+                s1Title: "Free 15-Min Discovery Call",
+                s1Desc: "We review your business entity, bank accounts, and current bookkeeping setup and give you a clear flat monthly quote.",
+                s2Title: "Secure Setup & Cleanup",
+                s2Desc: "We connect your accounts securely, clean up any uncategorized transactions, and align your Chart of Accounts.",
+                s3Title: "Monthly Books Delivered",
+                s3Desc: "Every month, we reconcile your books and deliver your financial package—ready for loans, investors, and tax filing.",
+                faqTitle: "Frequently Asked Questions",
+                faqSub: "Quick answers before your discovery review.",
+                f1Q: "Do you work with businesses outside Florida?",
+                f1A: "Yes! While our headquarters is in Florida, we serve LLCs, S-Corps, and small businesses remotely across all 50 US states.",
+                f2Q: "What if I am months behind on my bookkeeping?",
+                f2A: "No problem. We offer a fixed-price Catch-Up & QuickBooks Cleanup to bring your prior months current, then transition you smoothly to a monthly plan.",
+                f3Q: "Can we communicate in Spanish or English?",
+                f3A: "Absolutely. Our bookkeeping and accounting team is 100% bilingual in English and Spanish.",
+                footerNote: "Remote Monthly Bookkeeping for US Small Businesses",
+                mathPrompt: (a, b) => `Security check: What is ${a} + ${b}?`,
+                errName: "Please enter your full name.",
+                errCompany: "Please enter your company or business name.",
+                errEmail: "Please enter a valid business email address.",
+                errPhone: "Please enter your phone number.",
+                errMath: "Incorrect security answer. Please solve the math check.",
+                sending: "⏳ Sending Request...",
+                sentBtn: "Quote Request Received ✓",
+                successMsg: "Thank you! Your Monthly Bookkeeping review request has been received. Our team will reach out within 1 business day."
+            },
+            es: {
+                brandTag: "Contabilidad Mensual • FL y EE. UU.",
+                headerCta: "Revisión Gratis 15 Min",
+                trustPill: "🇺🇸 Contabilidad Mensual Remota • Florida y los 50 Estados",
+                heroTitle: '<span class="accent">Contabilidad Mensual</span> sin Estrés para Pequeños Negocios en EE. UU.',
+                heroSub: "Deje de perder fines de semana en hojas de cálculo o preocuparse por auditorías del IRS. Nuestros especialistas concilian sus cuentas, entregan estados financieros mensuales claros y mantienen sus libros listos para impuestos todo el año.",
+                chk1: "Conciliación mensual de bancos, tarjetas de crédito y procesadores de pago",
+                chk2: "Estados financieros mensuales: Pérdidas y Ganancias (P&L), Balance General y Flujo de Caja",
+                chk3: "QuickBooks Online y acceso 24/7 a su portal seguro de clientes My Books",
+                chk4: "¿Atrasado con su contabilidad? Ofrecemos limpieza y puesta al día de QuickBooks",
+                priceTitle: "Planes Mensuales Desde $300/mes",
+                priceSub: "Tarifa mensual fija y transparente • Sin contratos forzosos • Atención 100% bilingüe EN/ES",
+                formTitle: "Agende su Revisión Gratuita de 15 Minutos",
+                formSub: "Cuéntenos sobre su negocio y reciba una cotización mensual clara en menos de 1 día hábil.",
+                lblName: "Nombre Completo *",
+                lblCompany: "Nombre de la Empresa *",
+                lblEmail: "Correo Electrónico *",
+                lblPhone: "Teléfono *",
+                lblSize: "Perfil de Negocio / Volumen Mensual *",
+                opt1: "Solo / LLC — Menos de 50 transacciones al mes",
+                opt2: "Negocio en Crecimiento — 50 a 200 transacciones al mes",
+                opt3: "S-Corp / C-Corp Establecida — Más de 200 transacciones al mes",
+                opt4: "Contabilidad Atrasada — Necesito Limpieza / Puesta al Día de QuickBooks",
+                lblMsg: "¿Cómo podemos ayudarle? (Opcional)",
+                btnSubmit: "Solicitar Mi Cotización Gratis →",
+                formFoot: "🔒 100% confidencial. Sin spam ni compromiso.",
+                delivTitle: "Todo lo Incluido en Su Plan de Contabilidad Mensual",
+                delivSub: "Diseñado para dueños de negocios en EE. UU. que buscan números claros, cero sorpresas en impuestos y atención en español e inglés.",
+                c1Title: "Conciliaciones Mensuales",
+                c1Desc: "Cada cuenta bancaria, tarjeta y terminal categorizada con precisión y conciliada mes a mes.",
+                c2Title: "Estados Financieros Mensuales",
+                c2Desc: "Reportes claros de P&L, Balance General y Flujo de Efectivo para conocer su rentabilidad real.",
+                c3Title: "QuickBooks y Portal My Books",
+                c3Desc: "Integración con QuickBooks Online más acceso 24/7 para subir documentos y ver sus reportes en VRT.",
+                c4Title: "Puesta al Día y Libros Listos",
+                c4Desc: "¿Atrasado meses o años? Limpiamos sus transacciones históricas y dejamos todo listo para el IRS.",
+                stepsTitle: "Cómo Ponemos Sus Libros al Día en 3 Pasos",
+                stepsSub: "Proceso 100% remoto en Florida y los 50 estados de EE. UU.",
+                s1Title: "Llamada Gratuita de 15 Min",
+                s1Desc: "Revisamos su tipo de empresa, cuentas bancarias y estado actual para darle una tarifa mensual fija.",
+                s2Title: "Configuración y Limpieza",
+                s2Desc: "Conectamos sus cuentas de forma segura, limpiamos pendientes y ordenamos su Plan de Cuentas.",
+                s3Title: "Entrega Mensual Puntual",
+                s3Desc: "Cada mes conciliamos sus libros y entregamos sus estados financieros listos para bancos e impuestos.",
+                faqTitle: "Preguntas Frecuentes",
+                faqSub: "Respuestas rápidas antes de su revisión gratuita.",
+                f1Q: "¿Trabajan con negocios fuera de Florida?",
+                f1A: "¡Sí! Aunque nuestra oficina principal está en Florida, atendemos LLCs, S-Corps y negocios de forma remota en los 50 estados.",
+                f2Q: "¿Qué pasa si tengo meses atrasados en mi contabilidad?",
+                f2A: "No hay problema. Ofrecemos un servicio de Limpieza y Puesta al Día de QuickBooks a precio fijo y luego pasamos a su plan mensual.",
+                f3Q: "¿Podemos comunicarnos en español?",
+                f3A: "Por supuesto. Todo nuestro equipo de contabilidad y bookkeeping es 100% bilingüe en español e inglés.",
+                footerNote: "Contabilidad Mensual Remota para Pequeños Negocios en EE. UU.",
+                mathPrompt: (a, b) => `Verificación de seguridad: ¿Cuánto es ${a} + ${b}?`,
+                errName: "Por favor ingrese su nombre completo.",
+                errCompany: "Por favor ingrese el nombre de su empresa.",
+                errEmail: "Por favor ingrese un correo electrónico válido.",
+                errPhone: "Por favor ingrese su número de teléfono.",
+                errMath: "Respuesta de seguridad incorrecta. Resuelva la suma.",
+                sending: "⏳ Enviando Solicitud...",
+                sentBtn: "Solicitud Recibida ✓",
+                successMsg: "¡Gracias! Recibimos su solicitud de Contabilidad Mensual. Nuestro equipo se comunicará con usted en menos de 1 día hábil."
+            }
+        };
+
+        function generateMath() {
+            mathN1 = Math.floor(Math.random() * 8) + 2;
+            mathN2 = Math.floor(Math.random() * 8) + 1;
+            const t = TRANSLATIONS[currentLang] || TRANSLATIONS.en;
+            const lbl = document.getElementById('bkMathLabel');
+            if (lbl) lbl.textContent = t.mathPrompt(mathN1, mathN2);
+            const inp = document.getElementById('bk_math_ans');
+            if (inp) inp.value = '';
+        }
+
+        function setLanguage(lang) {
+            currentLang = (lang === 'es') ? 'es' : 'en';
+            document.documentElement.lang = currentLang;
+            document.getElementById('btnLangEn').classList.toggle('active', currentLang === 'en');
+            document.getElementById('btnLangEs').classList.toggle('active', currentLang === 'es');
+
+            const t = TRANSLATIONS[currentLang];
+            document.querySelectorAll('[data-i18n]').forEach(el => {
+                const key = el.getAttribute('data-i18n');
+                if (t[key]) el.textContent = t[key];
+            });
+            document.querySelectorAll('[data-i18n-html]').forEach(el => {
+                const key = el.getAttribute('data-i18n-html');
+                if (t[key]) el.innerHTML = t[key];
+            });
+            const lbl = document.getElementById('bkMathLabel');
+            if (lbl) lbl.textContent = t.mathPrompt(mathN1, mathN2);
+        }
+
+        async function submitBookkeepingLead(e) {
+            e.preventDefault();
+            const t = TRANSLATIONS[currentLang] || TRANSLATIONS.en;
+            const errEl = document.getElementById('bkErrorBox');
+            const okEl = document.getElementById('bkSuccessBox');
+            const btn = document.getElementById('bkSubmitBtn');
+
+            errEl.style.display = 'none';
+            okEl.style.display = 'none';
+
+            const hp = (document.getElementById('bk_website_hp').value || '').trim();
+            if (hp) {
+                okEl.textContent = t.successMsg;
+                okEl.style.display = 'block';
+                return;
+            }
+
+            const name = document.getElementById('bk_name').value.trim();
+            const company = document.getElementById('bk_company').value.trim();
+            const email = document.getElementById('bk_email').value.trim();
+            const phone = document.getElementById('bk_phone').value.trim();
+            const size = document.getElementById('bk_size').value;
+            const rawMsg = document.getElementById('bk_message').value.trim();
+            const mathVal = parseInt(document.getElementById('bk_math_ans').value, 10);
+
+            if (!name) { errEl.textContent = t.errName; errEl.style.display = 'block'; return; }
+            if (!company) { errEl.textContent = t.errCompany; errEl.style.display = 'block'; return; }
+            if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { errEl.textContent = t.errEmail; errEl.style.display = 'block'; return; }
+            if (!phone) { errEl.textContent = t.errPhone; errEl.style.display = 'block'; return; }
+            if (isNaN(mathVal) || mathVal !== (mathN1 + mathN2)) {
+                errEl.textContent = t.errMath;
+                errEl.style.display = 'block';
+                generateMath();
+                return;
+            }
+
+            btn.disabled = true;
+            btn.textContent = t.sending;
+
+            const messageText = rawMsg || `Monthly Bookkeeping inquiry (${size})`;
+
+            try {
+                const res = await fetch('/api/contact-us', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        name: name,
+                        company: company,
+                        email: email,
+                        phone: phone,
+                        service: "Monthly Bookkeeping",
+                        business_size: size,
+                        message: messageText,
+                        honeypot: hp,
+                        math_num1: mathN1,
+                        math_num2: mathN2,
+                        math_answer: mathVal,
+                        utm_source: getAttr('utm_source') || (getAttr('gclid') ? 'google' : 'direct_bookkeeping_lp'),
+                        utm_medium: getAttr('utm_medium') || (getAttr('gclid') ? 'cpc' : ''),
+                        utm_campaign: getAttr('utm_campaign'),
+                        utm_term: getAttr('utm_term'),
+                        gclid: getAttr('gclid'),
+                        lead_language: currentLang.toUpperCase()
+                    })
+                });
+
+                if (!res.ok) {
+                    const data = await res.json().catch(() => ({}));
+                    throw new Error(data.detail || 'Submission failed.');
+                }
+
+                // Fire Google Tag Manager / Google Ads Conversion Events
+                window.dataLayer.push({
+                    event: 'bookkeeping_lead_submitted',
+                    lead_service: 'Monthly Bookkeeping',
+                    lead_language: currentLang.toUpperCase(),
+                    utm_campaign: getAttr('utm_campaign') || 'direct'
+                });
+                if (GOOGLE_ADS_ID && GOOGLE_ADS_CONVERSION_LABEL && typeof gtag === 'function') {
+                    gtag('event', 'conversion', {
+                        'send_to': GOOGLE_ADS_ID + '/' + GOOGLE_ADS_CONVERSION_LABEL
+                    });
+                }
+
+                okEl.textContent = t.successMsg;
+                okEl.style.display = 'block';
+                btn.textContent = t.sentBtn;
+                document.getElementById('bookkeepingLeadForm').reset();
+                generateMath();
+            } catch (err) {
+                errEl.textContent = err.message || 'Error submitting form.';
+                errEl.style.display = 'block';
+                btn.disabled = false;
+                btn.textContent = t.btnSubmit;
+                generateMath();
+            }
+        }
+
+        // Init
+        generateMath();
+        setLanguage(currentLang);
+    </script>
+</body>
+</html>
+

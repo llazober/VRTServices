@@ -1621,6 +1621,12 @@ def init_leads_table():
                 );
                 ALTER TABLE leads ADD COLUMN IF NOT EXISTS status_changed_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP;
                 UPDATE leads SET status_changed_at = COALESCE(updated_at, created_at, CURRENT_TIMESTAMP) WHERE status_changed_at IS NULL;
+                ALTER TABLE leads ADD COLUMN IF NOT EXISTS utm_source VARCHAR(120);
+                ALTER TABLE leads ADD COLUMN IF NOT EXISTS utm_medium VARCHAR(120);
+                ALTER TABLE leads ADD COLUMN IF NOT EXISTS utm_campaign VARCHAR(200);
+                ALTER TABLE leads ADD COLUMN IF NOT EXISTS utm_term VARCHAR(200);
+                ALTER TABLE leads ADD COLUMN IF NOT EXISTS gclid VARCHAR(255);
+                ALTER TABLE leads ADD COLUMN IF NOT EXISTS lead_language VARCHAR(10);
             """)
             conn.commit()
     except Exception as e:
@@ -3531,6 +3537,39 @@ async def read_home_page(request: Request):
         request=request,
         name="home.html",
         context={"username": username}
+    )
+
+@app.api_route("/bookkeeping", methods=["GET", "HEAD"], response_class=HTMLResponse)
+@app.api_route("/bookkeeping-services", methods=["GET", "HEAD"], response_class=HTMLResponse)
+async def read_bookkeeping_landing(request: Request, lang: str = "en"):
+    username = get_current_username(request)
+    default_lang = "es" if str(lang or "").strip().lower() in ("es", "spanish", "español") else "en"
+    return templates.TemplateResponse(
+        request=request,
+        name="bookkeeping.html",
+        context={
+            "username": username,
+            "default_lang": default_lang,
+            "gtm_container_id": (os.environ.get("GTM_CONTAINER_ID") or "").strip(),
+            "google_ads_id": (os.environ.get("GOOGLE_ADS_ID") or "").strip(),
+            "google_ads_conversion_label": (os.environ.get("GOOGLE_ADS_CONVERSION_LABEL") or "").strip(),
+        }
+    )
+
+@app.api_route("/es/bookkeeping", methods=["GET", "HEAD"], response_class=HTMLResponse)
+@app.api_route("/es/contabilidad", methods=["GET", "HEAD"], response_class=HTMLResponse)
+async def read_bookkeeping_landing_es(request: Request):
+    username = get_current_username(request)
+    return templates.TemplateResponse(
+        request=request,
+        name="bookkeeping.html",
+        context={
+            "username": username,
+            "default_lang": "es",
+            "gtm_container_id": (os.environ.get("GTM_CONTAINER_ID") or "").strip(),
+            "google_ads_id": (os.environ.get("GOOGLE_ADS_ID") or "").strip(),
+            "google_ads_conversion_label": (os.environ.get("GOOGLE_ADS_CONVERSION_LABEL") or "").strip(),
+        }
     )
 
 @app.get("/dashboard", response_class=HTMLResponse)
@@ -11944,11 +11983,18 @@ async def list_leads_endpoint(request: Request):
             cur.execute("""
                 ALTER TABLE leads ADD COLUMN IF NOT EXISTS status_changed_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP;
                 UPDATE leads SET status_changed_at = COALESCE(updated_at, created_at, CURRENT_TIMESTAMP) WHERE status_changed_at IS NULL;
+                ALTER TABLE leads ADD COLUMN IF NOT EXISTS utm_source VARCHAR(120);
+                ALTER TABLE leads ADD COLUMN IF NOT EXISTS utm_medium VARCHAR(120);
+                ALTER TABLE leads ADD COLUMN IF NOT EXISTS utm_campaign VARCHAR(200);
+                ALTER TABLE leads ADD COLUMN IF NOT EXISTS utm_term VARCHAR(200);
+                ALTER TABLE leads ADD COLUMN IF NOT EXISTS gclid VARCHAR(255);
+                ALTER TABLE leads ADD COLUMN IF NOT EXISTS lead_language VARCHAR(10);
             """)
             conn.commit()
 
             cur.execute("""
                 SELECT id, name, email, phone, company, service, status, message, notes, ai_proposal,
+                       utm_source, utm_medium, utm_campaign, utm_term, gclid, lead_language,
                        to_char(status_changed_at AT TIME ZONE 'America/New_York', 'YYYY-MM-DD HH24:MI:SS') as status_changed_at,
                        GREATEST(0, FLOOR(EXTRACT(EPOCH FROM (CURRENT_TIMESTAMP - COALESCE(status_changed_at, created_at, CURRENT_TIMESTAMP))) / 86400))::int as days_in_status,
                        to_char(created_at AT TIME ZONE 'America/New_York', 'YYYY-MM-DD HH24:MI:SS') as created_at,
@@ -12061,6 +12107,7 @@ async def get_lead_endpoint(lead_id: str, request: Request):
         with conn.cursor(cursor_factory=RealDictCursor) as cur:
             cur.execute("""
                 SELECT id, name, email, phone, company, service, status, message, notes, ai_proposal,
+                       utm_source, utm_medium, utm_campaign, utm_term, gclid, lead_language,
                        to_char(status_changed_at AT TIME ZONE 'America/New_York', 'YYYY-MM-DD HH24:MI:SS') as status_changed_at,
                        GREATEST(0, FLOOR(EXTRACT(EPOCH FROM (CURRENT_TIMESTAMP - COALESCE(status_changed_at, created_at, CURRENT_TIMESTAMP))) / 86400))::int as days_in_status,
                        to_char(created_at AT TIME ZONE 'America/New_York', 'YYYY-MM-DD HH24:MI:SS') as created_at,
@@ -17104,11 +17151,20 @@ class ContactUsRequest(BaseModel):
     name: str
     email: str
     phone: str = ""
+    company: str = ""
+    service: str = ""
+    business_size: str = ""
     message: str
     honeypot: str = ""
     math_num1: int | None = None
     math_num2: int | None = None
     math_answer: int | None = None
+    utm_source: str = ""
+    utm_medium: str = ""
+    utm_campaign: str = ""
+    utm_term: str = ""
+    gclid: str = ""
+    lead_language: str = ""
 
 @app.post("/api/contact-us")
 async def contact_us(req: ContactUsRequest):
@@ -17129,6 +17185,32 @@ async def contact_us(req: ContactUsRequest):
     if not re.match(r"^[^\s@]+@[^\s@]+\.[^\s@]+$", req.email):
         raise HTTPException(status_code=400, detail="Invalid email format")
     
+    company_val = (req.company or "").strip() or "Website Lead"
+    service_val = (req.service or "").strip() or "Tax & Accounting Consultation"
+    utm_source_val = (req.utm_source or "").strip()[:120] or None
+    utm_medium_val = (req.utm_medium or "").strip()[:120] or None
+    utm_campaign_val = (req.utm_campaign or "").strip()[:200] or None
+    utm_term_val = (req.utm_term or "").strip()[:200] or None
+    gclid_val = (req.gclid or "").strip()[:255] or None
+    lead_lang_val = (req.lead_language or "").strip().upper()[:10] or None
+    biz_size_val = (req.business_size or "").strip()
+
+    note_parts = []
+    if gclid_val or (utm_source_val and "google" in utm_source_val.lower()):
+        camp_label = f" ({utm_campaign_val})" if utm_campaign_val else ""
+        note_parts.append(f"Google Ads Lead{camp_label}")
+    elif utm_source_val:
+        camp_label = f" / {utm_campaign_val}" if utm_campaign_val else ""
+        note_parts.append(f"Source: {utm_source_val}{camp_label}")
+    else:
+        note_parts.append("Captured via Website Contact Form")
+
+    if biz_size_val:
+        note_parts.append(f"Business Size: {biz_size_val}")
+    if lead_lang_val:
+        note_parts.append(f"Lang: {lead_lang_val}")
+    notes_val = " | ".join(note_parts)
+
     lead_id = None
     # 1. Automatically save into the Leads Pipeline
     conn = None
@@ -17136,18 +17218,28 @@ async def contact_us(req: ContactUsRequest):
         conn = get_db_connection("VRT")
         with conn.cursor(cursor_factory=RealDictCursor) as cur:
             cur.execute("""
-                INSERT INTO leads (name, email, phone, company, service, status, message, notes, created_at, updated_at)
-                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
+                INSERT INTO leads (
+                    name, email, phone, company, service, status, message, notes,
+                    utm_source, utm_medium, utm_campaign, utm_term, gclid, lead_language,
+                    status_changed_at, created_at, updated_at
+                )
+                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
                 RETURNING id;
             """, (
                 req.name.strip(),
                 req.email.strip(),
                 req.phone.strip() if req.phone else "",
-                "Website Lead",
-                "Tax & Accounting Consultation",
+                company_val,
+                service_val,
                 "NEW",
                 req.message.strip(),
-                "Captured via Website Contact Form"
+                notes_val,
+                utm_source_val,
+                utm_medium_val,
+                utm_campaign_val,
+                utm_term_val,
+                gclid_val,
+                lead_lang_val,
             ))
             row = cur.fetchone()
             if row:
@@ -17161,21 +17253,30 @@ async def contact_us(req: ContactUsRequest):
             conn.close()
 
     # 2. Send email notification via Resend
+    ad_badge_html = ""
+    if gclid_val or utm_source_val:
+        ad_badge_html = f"<p><strong>Attribution:</strong> {utm_source_val or 'Google Ads'} / {utm_campaign_val or 'Direct'} {f'(Keyword: {utm_term_val})' if utm_term_val else ''} {f'[GCLID: {gclid_val[:24]}...]' if gclid_val else ''}</p>"
+
     html_content = f"""
-    <h3>New Contact Us Submission</h3>
+    <h3>New Lead Submission — {service_val}</h3>
     <p><strong>Name:</strong> {req.name}</p>
+    <p><strong>Company:</strong> {company_val}</p>
     <p><strong>Email:</strong> {req.email}</p>
     <p><strong>Phone:</strong> {req.phone if req.phone.strip() else 'Not provided'}</p>
+    <p><strong>Service:</strong> {service_val}</p>
+    {f'<p><strong>Business Size / Scope:</strong> {biz_size_val}</p>' if biz_size_val else ''}
+    {f'<p><strong>Language:</strong> {lead_lang_val}</p>' if lead_lang_val else ''}
+    {ad_badge_html}
     <p><strong>Pipeline Status:</strong> NEW (Saved to Lead Pipeline #{lead_id if lead_id else 'N/A'})</p>
     <p><strong>Message:</strong></p>
     <p>{req.message.replace(chr(10), '<br>')}</p>
     """
     
     payload = {
-        "from": format_resend_from_header("VRT Contact Form"),
+        "from": format_resend_from_header("VRT Lead Pipeline"),
         "to": "notification@vrtservices12.com",
         "reply_to": req.email,
-        "subject": f"New Contact Us Submission from {req.name}",
+        "subject": f"New {service_val} Lead from {req.name}" + (f" [{utm_campaign_val}]" if utm_campaign_val else ""),
         "html": html_content
     }
     
