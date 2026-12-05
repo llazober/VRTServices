@@ -1109,12 +1109,16 @@
 
         <ul class="nav-menu">
             <li><a href="#services" class="nav-link" data-i18n="nav_services">Our Services</a></li>
+            <li><a href="/bookkeeping" class="nav-link" style="color: #34d399; font-weight: 700;" data-i18n="nav_pricing">Pricing</a></li>
             <li><a href="#team" class="nav-link" data-i18n="nav_team">Our Team</a></li>
             <li><a href="#workflow" class="nav-link" data-i18n="nav_process">Filing Process</a></li>
             <li><a href="javascript:void(0)" onclick="openContactUsModal()" class="nav-link" data-i18n="nav_contact">Contact Us</a></li>
         </ul>
 
         <div class="nav-actions">
+            <a href="tel:+13059037963" style="display: inline-flex; align-items: center; gap: 7px; padding: 8px 14px; border-radius: 10px; background: rgba(16, 185, 129, 0.14); border: 1px solid rgba(16, 185, 129, 0.38); color: #34d399; text-decoration: none; font-weight: 800; font-size: 0.84rem; white-space: nowrap; transition: all 0.2s;" onmouseover="this.style.background='rgba(16, 185, 129, 0.25)'" onmouseout="this.style.background='rgba(16, 185, 129, 0.14)'" title="Call VRT Services (Mon–Fri, 8:00 AM – 6:00 PM ET)">
+                <span>📞</span><span>(305) 903-7963</span>
+            </a>
             <div class="lang-switch-container" role="group" aria-label="Language Selector">
                 <button type="button" class="lang-btn active" id="btnLangEn" onclick="switchLanguage('en')">EN</button>
                 <button type="button" class="lang-btn" id="btnLangEs" onclick="switchLanguage('es')">ES</button>
@@ -1143,6 +1147,13 @@
                         📞 <span data-i18n="hero_cta_contact">Schedule Free Consultation</span>
                     </button>
                 </div>
+
+                <a href="/bookkeeping" style="display: inline-flex; align-items: center; gap: 12px; padding: 14px 18px; border-radius: 14px; background: rgba(16, 185, 129, 0.09); border: 1px solid rgba(16, 185, 129, 0.35); text-decoration: none; margin-top: 6px; transition: all 0.2s;" onmouseover="this.style.background='rgba(16, 185, 129, 0.16)'; this.style.transform='translateY(-1px)';" onmouseout="this.style.background='rgba(16, 185, 129, 0.09)'; this.style.transform='translateY(0)';">
+                    <div>
+                        <strong style="font-family: 'Outfit', sans-serif; font-size: 1.08rem; color: #34d399; display: block;" data-i18n="hero_price_title">Monthly Bookkeeping Plans Starting at $300/mo →</strong>
+                        <span style="font-size: 0.83rem; color: #cbd5e1;" data-i18n="hero_price_sub">Transparent flat monthly pricing • No long-term lock-in contracts • Bilingual EN/ES support</span>
+                    </div>
+                </a>
 
                 <div class="hero-trust-chips">
                     <div class="trust-chip"><span class="dot">✓</span> <span data-i18n="hero_chip1">IRS Authorized E-File Provider</span></div>
@@ -1676,6 +1687,8 @@
             <div class="footer-contacts">
                 <span><a href="javascript:void(0)" onclick="openClientPortalModal()" style="color: #64748b; text-decoration: none; font-size: 0.85rem; font-weight: 500; transition: color 0.2s;" onmouseover="this.style.color='#94a3b8'" onmouseout="this.style.color='#64748b'" data-i18n="nav_portal">📁 Client Portal</a></span>
                 <span style="color: #334155; margin: 0 4px;">•</span>
+                <span><a href="tel:+13059037963" style="color:#34d399; text-decoration:none; font-weight:800; font-size: 0.85rem;">📞 (305) 903-7963</a></span>
+                <span style="color: #334155; margin: 0 4px;">•</span>
                 <span><a href="javascript:void(0)" onclick="openContactUsModal()" style="color:#00f2fe; text-decoration:none; font-weight:700; font-size: 0.85rem;" data-i18n="nav_contact">Contact Us</a></span>
                 <span style="color: #334155; margin: 0 4px;">•</span>
                 <span data-i18n="footer_hours">Hours: Mon – Fri, 8:00 AM – 6:00 PM EST</span>
@@ -1688,7 +1701,10 @@
         const I18N_TRANSLATIONS = {
             en: {
                 nav_services: "Our Services",
+                nav_pricing: "Pricing",
                 nav_team: "Our Team",
+                hero_price_title: "Monthly Bookkeeping Plans Starting at $300/mo →",
+                hero_price_sub: "Transparent flat monthly pricing • No long-term lock-in contracts • Bilingual EN/ES support",
                 nav_contact: "Contact Us",
                 nav_process: "Filing Process",
                 nav_portal: "Client Portal",
@@ -1846,7 +1862,10 @@
             },
             es: {
                 nav_services: "Nuestros Servicios",
+                nav_pricing: "Precios",
                 nav_team: "Nuestro Equipo",
+                hero_price_title: "Planes de Contabilidad Mensual Desde $300/mes →",
+                hero_price_sub: "Tarifa mensual fija y transparente • Sin contratos forzosos • Atención 100% bilingüe EN/ES",
                 nav_contact: "Contáctenos",
                 nav_process: "Proceso de Declaración",
                 nav_portal: "Portal de Clientes",

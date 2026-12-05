@@ -525,6 +525,9 @@
             </a>
 
             <div class="header-actions">
+                <a href="tel:+13059037963" onclick="trackPhoneClick('header')" style="display:inline-flex;align-items:center;gap:6px;padding:8px 14px;border-radius:10px;background:rgba(56,189,248,0.12);border:1px solid rgba(56,189,248,0.35);color:#38bdf8;text-decoration:none;font-weight:800;font-size:0.84rem;white-space:nowrap;" title="Call VRT Services (Mon–Fri, 8:00 AM – 6:00 PM ET)">
+                    <span>📞</span><span>(305) 903-7963</span>
+                </a>
                 <div class="lang-switch" role="group" aria-label="Language switcher">
                     <button type="button" class="lang-btn" id="btnLangEn" onclick="setLanguage('en')">EN</button>
                     <button type="button" class="lang-btn" id="btnLangEs" onclick="setLanguage('es')">ES</button>
@@ -569,6 +572,13 @@
                             <strong data-i18n="priceTitle">Monthly Plans Starting at $300/mo</strong><br>
                             <span data-i18n="priceSub">Transparent flat monthly pricing • No long-term lock-in contracts • Bilingual EN/ES support</span>
                         </div>
+                    </div>
+
+                    <div style="display:flex;align-items:center;flex-wrap:wrap;gap:12px;margin-top:4px;font-size:0.9rem;color:#cbd5e1;">
+                        <a href="tel:+13059037963" onclick="trackPhoneClick('hero')" style="display:inline-flex;align-items:center;gap:8px;padding:10px 16px;border-radius:10px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.16);color:#fff;text-decoration:none;font-weight:800;">
+                            <span>📞</span> <span data-i18n="callDirect">Call (305) 903-7963</span>
+                        </a>
+                        <span style="color:#94a3b8;font-size:0.84rem;" data-i18n="officeHours">Mon–Fri, 8:00 AM – 6:00 PM ET</span>
                     </div>
                 </div>
 
@@ -715,6 +725,10 @@
 
     <footer class="lp-footer">
         <div class="container">
+            <p style="margin-bottom: 6px;">
+                <a href="tel:+13059037963" onclick="trackPhoneClick('footer')" style="color:#34d399;font-weight:800;">📞 (305) 903-7963</a>
+                &bull; <span data-i18n="officeHours">Mon–Fri, 8:00 AM – 6:00 PM ET</span>
+            </p>
             <p>&copy; 2026 VRT Services LLC &bull; <a href="/">vrtservices12.com</a> &bull; <span data-i18n="footerNote">Remote Monthly Bookkeeping for US Small Businesses</span></p>
         </div>
     </footer>
@@ -802,6 +816,8 @@
                 f3Q: "Can we communicate in Spanish or English?",
                 f3A: "Absolutely. Our bookkeeping and accounting team is 100% bilingual in English and Spanish.",
                 footerNote: "Remote Monthly Bookkeeping for US Small Businesses",
+                callDirect: "Call (305) 903-7963",
+                officeHours: "Mon–Fri, 8:00 AM – 6:00 PM ET",
                 mathPrompt: (a, b) => `Security check: What is ${a} + ${b}?`,
                 errName: "Please enter your full name.",
                 errCompany: "Please enter your company or business name.",
@@ -865,6 +881,8 @@
                 f3Q: "¿Podemos comunicarnos en español?",
                 f3A: "Por supuesto. Todo nuestro equipo de contabilidad y bookkeeping es 100% bilingüe en español e inglés.",
                 footerNote: "Contabilidad Mensual Remota para Pequeños Negocios en EE. UU.",
+                callDirect: "Llame al (305) 903-7963",
+                officeHours: "Lun–Vie, 8:00 AM – 6:00 PM ET",
                 mathPrompt: (a, b) => `Verificación de seguridad: ¿Cuánto es ${a} + ${b}?`,
                 errName: "Por favor ingrese su nombre completo.",
                 errCompany: "Por favor ingrese el nombre de su empresa.",
@@ -876,6 +894,16 @@
                 successMsg: "¡Gracias! Recibimos su solicitud de Contabilidad Mensual. Nuestro equipo se comunicará con usted en menos de 1 día hábil."
             }
         };
+
+        function trackPhoneClick(location) {
+            window.dataLayer = window.dataLayer || [];
+            window.dataLayer.push({
+                event: 'phone_call_clicked',
+                call_location: location || 'unknown',
+                phone_number: '+13059037963',
+                lead_language: (currentLang || 'en').toUpperCase()
+            });
+        }
 
         function generateMath() {
             mathN1 = Math.floor(Math.random() * 8) + 2;
