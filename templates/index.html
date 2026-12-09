@@ -1185,7 +1185,7 @@
 
     <!-- Quick-Fix Transaction & Auto-Rule Modal -->
     <div id="txQuickFixModal"
-        style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.86); backdrop-filter:blur(8px); z-index:9999999; justify-content:center; align-items:center; padding:20px;">
+        style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.88); backdrop-filter:blur(8px); z-index:9999999; justify-content:center; align-items:center; padding:20px;">
         <div
             style="background:#0d1117; border:1px solid rgba(0,242,254,0.3); border-radius:20px; width:100%; max-width:560px; padding:26px; box-shadow:0 25px 60px rgba(0,0,0,0.9); font-family:'Outfit',sans-serif; color:#f8fafc;">
             <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
@@ -1938,7 +1938,17 @@
                 });
                 const tdAction = document.createElement('td');
                 tdAction.style.cssText = 'padding: 8px 10px; text-align: center;';
-                tdAction.innerHTML = `<button type="button" onclick="openTxQuickFixModal(${txIndex})" title="Edit Account &amp; Description / Auto-Save Rule" style="padding: 4px 9px; background: rgba(56,189,248,0.12); border: 1px solid rgba(56,189,248,0.32); color: #38bdf8; border-radius: 6px; font-size: 0.72rem; font-weight: 700; cursor: pointer; white-space: nowrap;">✏️ Fix</button>`;
+                const fixBtn = document.createElement('button');
+                fixBtn.type = 'button';
+                fixBtn.title = 'Edit Account & Description / Auto-Save Rule';
+                fixBtn.style.cssText = 'padding: 4px 9px; background: rgba(56,189,248,0.12); border: 1px solid rgba(56,189,248,0.32); color: #38bdf8; border-radius: 6px; font-size: 0.72rem; font-weight: 700; cursor: pointer; white-space: nowrap;';
+                fixBtn.textContent = '✏️ Fix';
+                fixBtn.addEventListener('click', function(ev) {
+                    ev.preventDefault();
+                    ev.stopPropagation();
+                    openTxQuickFixModal(txIndex);
+                });
+                tdAction.appendChild(fixBtn);
                 tr.appendChild(tdAction);
                 tableBody.appendChild(tr);
             });
@@ -3803,56 +3813,88 @@
             }
         }
 
-        async function openTxQuickFixModal(txIndex) {
-            if (!currentResult || !currentResult.transactions || !currentResult.transactions[txIndex]) return;
-            const tx = currentResult.transactions[txIndex];
+        function openTxQuickFixModal(txIndex) {
+            try {
+                if (!currentResult || !currentResult.transactions || !currentResult.transactions[txIndex]) {
+                    showAlert('Could not locate this transaction row. Please refresh and try again.', 'error');
+                    return;
+                }
+                const tx = currentResult.transactions[txIndex];
+                const clientName = getActiveStatementClientName();
 
-            const clientName = getActiveStatementClientName();
-            if (!currentCoaRecords || currentCoaRecords.length === 0) {
-                try {
-                    const r = await fetch(`/api/clients/coa?clientName=${encodeURIComponent(clientName)}&parentName=${encodeURIComponent(CURRENT_PARENT_NAME)}`);
-                    const d = await r.json();
-                    if (d && d.accounts) currentCoaRecords = d.accounts;
-                } catch (_) {}
+                // Populate fields synchronously and show modal IMMEDIATELY (zero wait on network)
+                document.getElementById('txQuickFixIndex').value = String(txIndex);
+
+                const chkNum = tx.checknumber ? `Check #${tx.checknumber}` : 'Transaction';
+                const witNum = parseFloat(String(tx.Withdrawals || '').replace(/[^0-9.\-]/g, ''));
+                const depNum = parseFloat(String(tx.Deposits || '').replace(/[^0-9.\-]/g, ''));
+                const amt = !isNaN(witNum) && tx.Withdrawals !== '' && tx.Withdrawals !== null
+                    ? `-$${Math.abs(witNum).toFixed(2)}`
+                    : (!isNaN(depNum) && tx.Deposits !== '' && tx.Deposits !== null ? `+$${Math.abs(depNum).toFixed(2)}` : '');
+                document.getElementById('txQuickFixMeta').textContent = `${tx.date || ''} • ${chkNum} ${amt ? '• ' + amt : ''} • Client: ${clientName}`;
+
+                const rawOcr = (tx.raw_ocr_payee || tx.description || '').trim();
+                const rawBox = document.getElementById('txQuickFixRawBox');
+                if (rawOcr) {
+                    document.getElementById('txQuickFixRawText').textContent = rawOcr;
+                    rawBox.style.display = 'block';
+                } else {
+                    rawBox.style.display = 'none';
+                }
+
+                document.getElementById('txQuickFixAccount').value = tx.account || '';
+                document.getElementById('txQuickFixAccountName').value = tx.account_name || '';
+                document.getElementById('txQuickFixDesc').value = tx.description || '';
+
+                const suggestedPat = cleanSuggestedPattern(rawOcr);
+                const isGarbage = isGarbageOcrPattern(suggestedPat);
+                document.getElementById('txQuickFixPattern').value = isGarbage ? '' : suggestedPat.toUpperCase();
+                document.getElementById('txQuickFixAutoRule').checked = !isGarbage;
+                document.getElementById('txQuickFixGuardHint').style.display = isGarbage ? 'block' : 'none';
+                toggleQuickFixPatternRow();
+                populateQuickFixDatalists();
+
+                const modal = document.getElementById('txQuickFixModal');
+                if (!modal) {
+                    showAlert('Quick-Fix modal element not found in DOM.', 'error');
+                    return;
+                }
+                modal.style.display = 'flex';
+                modal.style.opacity = '1';
+
+                // Load COA & History Rules in the background so autocomplete populates without blocking modal open
+                if (!currentCoaRecords || currentCoaRecords.length === 0) {
+                    fetch(`/api/clients/coa?clientName=${encodeURIComponent(clientName)}&parentName=${encodeURIComponent(CURRENT_PARENT_NAME)}`)
+                        .then(r => r.json())
+                        .then(d => {
+                            if (d && d.accounts) {
+                                currentCoaRecords = d.accounts;
+                                populateQuickFixDatalists();
+                            }
+                        })
+                        .catch(() => {});
+                }
+                if (!currentHistoryRecords || currentHistoryRecords.length === 0) {
+                    fetch(`/api/clients/history?clientName=${encodeURIComponent(clientName)}&parentName=${encodeURIComponent(CURRENT_PARENT_NAME)}`)
+                        .then(r => r.json())
+                        .then(d => {
+                            if (d && d.historyRules) {
+                                currentHistoryRecords = d.historyRules;
+                                populateQuickFixDatalists();
+                            }
+                        })
+                        .catch(() => {});
+                }
+            } catch (err) {
+                console.error('openTxQuickFixModal error:', err);
+                showAlert('Error opening Quick-Fix modal: ' + (err.message || err), 'error');
             }
-            if (!currentHistoryRecords || currentHistoryRecords.length === 0) {
-                try {
-                    const r = await fetch(`/api/clients/history?clientName=${encodeURIComponent(clientName)}&parentName=${encodeURIComponent(CURRENT_PARENT_NAME)}`);
-                    const d = await r.json();
-                    if (d && d.historyRules) currentHistoryRecords = d.historyRules;
-                } catch (_) {}
-            }
-            populateQuickFixDatalists();
-
-            document.getElementById('txQuickFixIndex').value = String(txIndex);
-
-            const chkNum = tx.checknumber ? `Check #${tx.checknumber}` : 'Transaction';
-            const amt = tx.Withdrawals ? `-$${parseFloat(tx.Withdrawals).toFixed(2)}` : (tx.Deposits ? `+$${parseFloat(tx.Deposits).toFixed(2)}` : '');
-            document.getElementById('txQuickFixMeta').textContent = `${tx.date || ''} • ${chkNum} ${amt ? '• ' + amt : ''} • Client: ${clientName}`;
-
-            const rawOcr = (tx.raw_ocr_payee || tx.description || '').trim();
-            const rawBox = document.getElementById('txQuickFixRawBox');
-            if (rawOcr) {
-                document.getElementById('txQuickFixRawText').textContent = rawOcr;
-                rawBox.style.display = 'block';
-            } else {
-                rawBox.style.display = 'none';
-            }
-
-            document.getElementById('txQuickFixAccount').value = tx.account || '';
-            document.getElementById('txQuickFixAccountName').value = tx.account_name || '';
-            document.getElementById('txQuickFixDesc').value = tx.description || '';
-
-            const suggestedPat = cleanSuggestedPattern(rawOcr);
-            const isGarbage = isGarbageOcrPattern(suggestedPat);
-            document.getElementById('txQuickFixPattern').value = isGarbage ? '' : suggestedPat.toUpperCase();
-            document.getElementById('txQuickFixAutoRule').checked = !isGarbage;
-            document.getElementById('txQuickFixGuardHint').style.display = isGarbage ? 'block' : 'none';
-            toggleQuickFixPatternRow();
-
-            const modal = document.getElementById('txQuickFixModal');
-            modal.style.display = 'flex';
         }
+        window.openTxQuickFixModal = openTxQuickFixModal;
+        window.closeTxQuickFixModal = closeTxQuickFixModal;
+        window.saveTxQuickFix = saveTxQuickFix;
+        window.onQuickFixAccountInput = onQuickFixAccountInput;
+        window.toggleQuickFixPatternRow = toggleQuickFixPatternRow;
 
         function closeTxQuickFixModal() {
             const modal = document.getElementById('txQuickFixModal');
