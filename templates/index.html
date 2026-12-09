@@ -2653,11 +2653,11 @@
         }
         // --- COA, Parent Mappings, and History Modal Logic ---
 
-        let currentCoaRecords = [];
-        let currentParentMappings = [];
-        let currentHistoryRecords = [];
+        var currentCoaRecords = [];
+        var currentParentMappings = [];
+        var currentHistoryRecords = [];
 
-        let historySortKey = 'accountNumber';
+        var historySortKey = 'accountNumber';
         let historySortOrder = 'asc';
 
         // Helper to sync client select dropdowns across COA and History modals
@@ -3863,7 +3863,9 @@
                 modal.style.opacity = '1';
 
                 // Load COA & History Rules in the background so autocomplete populates without blocking modal open
-                if (!currentCoaRecords || currentCoaRecords.length === 0) {
+                if (!Array.isArray(currentCoaRecords)) currentCoaRecords = [];
+                if (!Array.isArray(currentHistoryRecords)) currentHistoryRecords = [];
+                if (currentCoaRecords.length === 0) {
                     fetch(`/api/clients/coa?clientName=${encodeURIComponent(clientName)}&parentName=${encodeURIComponent(CURRENT_PARENT_NAME)}`)
                         .then(r => r.json())
                         .then(d => {
@@ -3874,7 +3876,7 @@
                         })
                         .catch(() => {});
                 }
-                if (!currentHistoryRecords || currentHistoryRecords.length === 0) {
+                if (currentHistoryRecords.length === 0) {
                     fetch(`/api/clients/history?clientName=${encodeURIComponent(clientName)}&parentName=${encodeURIComponent(CURRENT_PARENT_NAME)}`)
                         .then(r => r.json())
                         .then(d => {
