@@ -2152,37 +2152,18 @@
                                 if (!targetNum && !chkAmt) return;
 
                                 currentResult.transactions.forEach(tx => {
-                                    const txCheckStr = [
-                                        String(tx.checknumber || ''),
-                                        String(tx.check_number || ''),
-                                        String(tx.checkNo || ''),
-                                        String(tx.check_no || ''),
-                                        String(tx.reference || ''),
-                                        String(tx.Reference || ''),
-                                        String(tx.ref || ''),
-                                        String(tx.matched_description || '')
-                                    ].join(' ');
+                                    // ONLY match rows that actually have a numeric Check # in the Check # column
+                                    const rawTxCheckNum = String(tx.checknumber || tx.check_number || tx.checkNo || tx.check_no || '').trim();
+                                    if (!rawTxCheckNum || !/\d/.test(rawTxCheckNum)) return;
 
-                                    const allTxStr = txCheckStr + ' ' + String(tx.description || '');
-                                    const extractedNums = allTxStr.match(/\b\d{3,8}\b/g) || [];
-                                    const normalizedNums = extractedNums.map(n => n.replace(/^0+/, ''));
-                                    const digitsOnlyNums = extractedNums.map(n => n.replace(/\D/g, ''));
-
-                                    const matchesCheckNum = targetNum && (
-                                        extractedNums.includes(targetNum) ||
-                                        normalizedNums.includes(targetNum) ||
-                                        allTxStr.includes(targetNum) ||
-                                        (targetDigits && digitsOnlyNums.includes(targetDigits)) ||
-                                        (tx.checknumber && String(tx.checknumber).trim() === targetNum) ||
-                                        (tx.checknumber && String(tx.checknumber).trim().replace(/^0+/, '') === targetNum) ||
-                                        (tx.matched_description && String(tx.matched_description).trim() === targetNum)
+                                    const txCheckNorm = rawTxCheckNum.replace(/\D/g, '').replace(/^0+/, '');
+                                    const targetNormDigits = targetNum.replace(/\D/g, '').replace(/^0+/, '');
+                                    const isMatch = Boolean(
+                                        targetNum &&
+                                        txCheckNorm &&
+                                        targetNormDigits &&
+                                        (rawTxCheckNum === targetNum || txCheckNorm === targetNormDigits)
                                     );
-
-                                    const txWit = tx.Withdrawals ? Math.abs(parseFloat(tx.Withdrawals)) : null;
-                                    const txDep = tx.Deposits ? Math.abs(parseFloat(tx.Deposits)) : null;
-                                    const matchesAmount = chkAmt && ((txWit && Math.abs(chkAmt - txWit) < 0.01) || (txDep && Math.abs(chkAmt - txDep) < 0.01));
-
-                                    const isMatch = matchesCheckNum || (matchesAmount && (!tx.account || tx.account === '500' || String(tx.description || '').toLowerCase().includes('check')));
 
                                     if (isMatch) {
                                         const cleanMatchedDesc = (chk.matched_description || '').trim();
@@ -3678,10 +3659,13 @@
                         const targetNorm = targetNum.replace(/^0+/, '');
                         const payee = (chk.payee || chk.business_name || '').trim();
                         currentResult.transactions.forEach(tx => {
-                            const allNums = [tx.checknumber, tx.check_number, tx.checkNo, tx.check_no, tx.reference, tx.Reference, tx.ref, tx.matched_description, tx.description].map(v => String(v || '')).join(' ');
-                            const nums = (allNums.match(/\b\d{3,8}\b/g) || []);
-                            const norms = nums.map(n => n.replace(/^0+/, ''));
-                            if (nums.includes(targetNum) || norms.includes(targetNorm) || allNums.includes(targetNum) || (tx.matched_description && String(tx.matched_description).trim() === targetNum)) {
+                            // ONLY match rows that actually have a numeric Check # in the Check # column
+                            const rawTxCheckNum = String(tx.checknumber || tx.check_number || tx.checkNo || tx.check_no || '').trim();
+                            if (!rawTxCheckNum || !/\d/.test(rawTxCheckNum)) return;
+
+                            const txCheckNorm = rawTxCheckNum.replace(/\D/g, '').replace(/^0+/, '');
+                            const targetNormDigits = targetNum.replace(/\D/g, '').replace(/^0+/, '');
+                            if (txCheckNorm && targetNormDigits && (rawTxCheckNum === targetNum || txCheckNorm === targetNormDigits)) {
                                 const cleanMatchedDesc = (chk.matched_description || '').trim();
                                 if (chk.raw_payee || payee) {
                                     tx.raw_ocr_payee = (chk.raw_payee || payee || '').trim();
