@@ -2338,11 +2338,32 @@ def extract_check_images(file_path, temp_dir, use_history=True, client_history_f
                     pass
 
         # 5. GL Account Matching for Check Payee & Check Number
-        acct_num, acct_name, conf = None, None, 0.0
+        raw_payee_val = (payee or for_payee or "").strip()
+        clean_payee_val = raw_payee_val
+        if clean_payee_val:
+            # Strip common trailing OCR check noise (e.g. ", 400-005", ". \"", trailing check amounts/punctuation)
+            clean_payee_val = re.sub(r'[\s,.\-"\']+\d[\d,.\-\s]*$', '', clean_payee_val).strip()
+            clean_payee_val = re.sub(r'[\s,.\-"\':;|]+$', '', clean_payee_val).strip()
+            clean_payee_val = re.sub(r'\s+', ' ', clean_payee_val).strip()
+
+        acct_num, acct_name, conf, matched_desc = None, None, 0.0, ""
         match_src = "Default"
-        check_desc = f"{payee or ''} {check_number or ''}".strip() or for_payee or business_name
-        if check_desc:
-            acct_num, acct_name, conf, _matched_desc = match_gl_account(
+        primary_desc = clean_payee_val or raw_payee_val or business_name or ""
+        check_desc = f"{primary_desc} {check_number or ''}".strip()
+
+        if primary_desc:
+            acct_num, acct_name, conf, matched_desc = match_gl_account(
+                raw_desc=primary_desc,
+                history_rules=history_rules,
+                default_deposit="260",
+                default_withdrawal="500",
+                is_deposit=False
+            )
+            if conf > 0:
+                match_src = "Matched"
+
+        if conf == 0 and check_desc and check_desc != primary_desc:
+            acct_num, acct_name, conf, matched_desc = match_gl_account(
                 raw_desc=check_desc,
                 history_rules=history_rules,
                 default_deposit="260",
@@ -2354,11 +2375,13 @@ def extract_check_images(file_path, temp_dir, use_history=True, client_history_f
 
         extracted_checks.append({
             'check_number': check_number,
-            'payee': payee or for_payee,
+            'payee': clean_payee_val or raw_payee_val,
+            'raw_payee': raw_payee_val,
             'business_name': business_name,
             'amount': amount,
             'account': acct_num,
             'account_name': acct_name,
+            'matched_description': (matched_desc or "").strip(),
             'match_confidence': conf,
             'match_source': match_src
         })
