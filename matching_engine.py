@@ -66,56 +66,79 @@ def match_gl_account(
         return (fallback_acc, "Unassigned", 0.0, "")
 
     clean_desc = normalize_description(raw_desc)
-    raw_upper = str(raw_desc).upper().strip()
+    raw_upper = re.sub(r'\s+', ' ', str(raw_desc).upper().strip())
     
     # If no history rules provided, return safe fallback
     if not history_rules:
         fallback_acc = default_deposit if is_deposit else default_withdrawal
         return (fallback_acc, "Unassigned", 0.0, "")
-        
-    # Stage 2: Substring & Token Matching
+
+    # Pre-normalize rule patterns (collapse multiple spaces so "LEONARDO  SOMEZA" matches "LEONARDO SOMEZA")
+    normalized_rules = []
     for rule in history_rules:
-        pattern = str(rule.get("pattern", "")).upper().strip()
+        pattern = re.sub(r'\s+', ' ', str(rule.get("pattern", "")).upper().strip())
         acct_num = str(rule.get("accountNumber", "")).strip()
         acct_name = rule.get("accountName", "") or "Mapped Account"
         rule_desc = str(rule.get("description", "") or "").strip()
-        
         if not pattern or not acct_num:
             continue
-            
-        # Exact match
-        if clean_desc == pattern or raw_upper == pattern:
-            return (acct_num, acct_name, 1.0, rule_desc)
-            
-        # Word boundary match for short patterns (e.g. WM, BP, TD, AA) or substring match for patterns
+        normalized_rules.append((pattern, acct_num, acct_name, rule_desc))
+
+    # Stage 2A: Exact Match Pass FIRST (so exact rules beat shorter high-useCount partial rules)
+    exact_matches = [
+        r for r in normalized_rules
+        if clean_desc == r[0] or raw_upper == r[0]
+    ]
+    if exact_matches:
+        # Prefer exact match that has a non-empty canonical description
+        exact_matches.sort(key=lambda r: (1 if r[3] else 0), reverse=True)
+        _, acct_num, acct_name, rule_desc = exact_matches[0]
+        return (acct_num, acct_name, 1.0, rule_desc)
+
+    # Stage 2B: Word-Boundary & Substring Matching (prefer longest/most-specific pattern, then non-empty description)
+    partial_matches = []
+    for pattern, acct_num, acct_name, rule_desc in normalized_rules:
         if len(pattern) >= 2:
             if re.search(r'\b' + re.escape(pattern) + r'\b', raw_upper) or re.search(r'\b' + re.escape(pattern) + r'\b', clean_desc):
-                return (acct_num, acct_name, 0.95, rule_desc)
-            if len(pattern) >= 3 and (pattern in clean_desc or pattern in raw_upper):
-                return (acct_num, acct_name, 0.95, rule_desc)
+                partial_matches.append((len(pattern), 1 if rule_desc else 0, acct_num, acct_name, rule_desc))
+            elif len(pattern) >= 3 and (pattern in clean_desc or pattern in raw_upper):
+                partial_matches.append((len(pattern), 1 if rule_desc else 0, acct_num, acct_name, rule_desc))
+
+    if partial_matches:
+        partial_matches.sort(key=lambda x: (x[0], x[1]), reverse=True)
+        _, _, acct_num, acct_name, rule_desc = partial_matches[0]
+        # If the partial match has no canonical description, check if a strong full-name fuzzy rule (>= 0.85) supplies one
+        if not rule_desc:
+            best_fuzzy_desc = ""
+            best_fuzzy_ratio = 0.0
+            for f_pat, f_acct, f_name, f_desc in normalized_rules:
+                if not f_desc:
+                    continue
+                r = max(difflib.SequenceMatcher(None, clean_desc, f_pat).ratio(), difflib.SequenceMatcher(None, raw_upper, f_pat).ratio())
+                if r >= 0.85 and r > best_fuzzy_ratio:
+                    best_fuzzy_ratio = r
+                    best_fuzzy_desc = f_desc
+                    acct_num, acct_name = f_acct, f_name
+            if best_fuzzy_desc:
+                rule_desc = best_fuzzy_desc
+        return (acct_num, acct_name, 0.95, rule_desc)
             
     # Stage 3: Fuzzy Close-Matching (Similarity Algorithm)
     best_match = None
     highest_ratio = 0.0
     
-    for rule in history_rules:
-        pattern = str(rule.get("pattern", "")).upper().strip()
-        if not pattern:
-            continue
-            
+    for pattern, acct_num, acct_name, rule_desc in normalized_rules:
         ratio1 = difflib.SequenceMatcher(None, clean_desc, pattern).ratio()
         ratio2 = difflib.SequenceMatcher(None, raw_upper, pattern).ratio()
         
         max_r = max(ratio1, ratio2)
-        if max_r > highest_ratio:
+        if max_r > highest_ratio + 0.01 or (abs(max_r - highest_ratio) <= 0.01 and best_match and rule_desc and not best_match[3]):
             highest_ratio = max_r
-            best_match = rule
+            best_match = (pattern, acct_num, acct_name, rule_desc)
             
     if highest_ratio >= 0.70 and best_match:
-        acct_num = str(best_match.get("accountNumber", "")).strip()
-        acct_name = best_match.get("accountName", "") or "Fuzzy Mapped Account"
-        rule_desc = str(best_match.get("description", "") or "").strip()
-        return (acct_num, acct_name, round(highest_ratio, 2), rule_desc)
+        _, acct_num, acct_name, rule_desc = best_match
+        return (acct_num, acct_name or "Fuzzy Mapped Account", round(highest_ratio, 2), rule_desc)
         
     # Stage 3.5: Intelligent Banking & Vendor Heuristic Classification
     # NOTE: These heuristics do NOT come from a stored rule, so matched_rule_description = ""

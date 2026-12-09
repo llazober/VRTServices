@@ -10063,7 +10063,7 @@ async def save_history_rule_endpoint(request: Request):
     record_id = body.get("id")
     client_name = body.get("clientName") or "DEFAULT"
     parent_name = body.get("parentName") or get_user_parent_name(username)
-    pattern = (body.get("pattern") or "").upper().strip()
+    pattern = re.sub(r'\s+', ' ', (body.get("pattern") or "").upper().strip())
     description = (body.get("description") or "").strip()
     account_number = (body.get("accountNumber") or "").strip()
     account_name = (body.get("accountName") or "").strip()
