@@ -2172,6 +2172,96 @@ def group_words_to_lines(words, y_tol=10):
         result.append((avg_y, sorted_line))
     return sorted(result, key=lambda x: x[0])
 
+def _is_invalid_check_payee(text: str) -> bool:
+    """Returns True if OCR payee looks like a date, pure number, bank label, or garbage."""
+    if not text:
+        return True
+    s = str(text).strip()
+    if len(s) < 3:
+        return True
+    # Dates like 11/25/201, 11/25/26, 11-25-2026
+    if re.match(r'^[\d\s/\-.,:$=]+$', s):
+        return True
+    if re.search(r'^\d{1,2}[/\-]\d{1,2}[/\-]\d{2,4}$', s):
+        return True
+    # Must contain at least 3 letters
+    if len(re.findall(r'[A-Za-z]', s)) < 3:
+        return True
+    low = s.lower()
+    if low in ('date', 'dollars', 'pay to the order of', 'to the order of', 'order of', 'check', 'memo', 'for'):
+        return True
+    if low.startswith('to order') or low.startswith('pay to') or 'order of' in low:
+        return True
+    return False
+
+
+def _vision_fallback_read_check_payee(png_path: str) -> tuple[str | None, str | None]:
+    """
+    Uses GPT-4o-mini Vision as a low-cost fallback ONLY for the few handwritten/garbled checks
+    where standard OCR fails to read the 'PAY TO THE ORDER OF' line.
+    Returns (payee, check_number).
+    """
+    api_key = (os.environ.get("OPENAI_API_KEY") or "").strip()
+    if not api_key or not png_path or not os.path.exists(png_path):
+        return (None, None)
+    try:
+        import base64
+        import json
+        import urllib.request
+
+        with open(png_path, "rb") as img_f:
+            b64_img = base64.b64encode(img_f.read()).decode("utf-8")
+
+        mime = "image/jpeg" if png_path.lower().endswith((".jpg", ".jpeg")) else "image/png"
+        payload = {
+            "model": "gpt-4o-mini",
+            "temperature": 0.0,
+            "max_tokens": 120,
+            "response_format": {"type": "json_object"},
+            "messages": [
+                {
+                    "role": "system",
+                    "content": (
+                        "You are an expert bank check OCR reader specialized in handwritten cursive payees. "
+                        "Return ONLY JSON with keys 'payee' (the person or company written on the 'PAY TO THE ORDER OF' line) "
+                        "and 'check_number' (top-right check number digits). "
+                        "NEVER return the date, dollar amount, memo line, or the payer company name at the top-left."
+                    )
+                },
+                {
+                    "role": "user",
+                    "content": [
+                        {"type": "text", "text": "Extract the exact payee name from the 'PAY TO THE ORDER OF' line and the check number."},
+                        {"type": "image_url", "image_url": {"url": f"data:{mime};base64,{b64_img}", "detail": "high"}}
+                    ]
+                }
+            ]
+        }
+
+        req = urllib.request.Request(
+            "https://api.openai.com/v1/chat/completions",
+            data=json.dumps(payload).encode("utf-8"),
+            headers={
+                "Authorization": f"Bearer {api_key}",
+                "Content-Type": "application/json"
+            },
+            method="POST"
+        )
+        with urllib.request.urlopen(req, timeout=15) as resp:
+            res_data = json.loads(resp.read().decode("utf-8"))
+            content = res_data["choices"][0]["message"]["content"]
+            parsed = json.loads(content)
+            ai_payee = str(parsed.get("payee") or "").strip()
+            ai_chk = re.sub(r'\D', '', str(parsed.get("check_number") or "").strip()) or None
+            if ai_payee and not _is_invalid_check_payee(ai_payee):
+                print(f"--> [CHECK VISION FALLBACK] Read handwritten payee='{ai_payee}', check#='{ai_chk}'")
+                return (ai_payee, ai_chk)
+            return (None, ai_chk)
+    except Exception as e:
+        print(f"--> [CHECK VISION FALLBACK WARNING]: {e}")
+        return (None, None)
+
+
 def extract_check_images(file_path, temp_dir, use_history=True, client_history_fetcher=None, parent_name=None, client_name=None, original_filename=None):
     ext = os.path.splitext(file_path.lower())[1]
     if ext in ['.png', '.jpg', '.jpeg']:
@@ -2288,10 +2378,14 @@ def extract_check_images(file_path, temp_dir, use_history=True, client_history_f
                             continue
                         if re.match(r'^\$?\d+(?:,\d{3})*(?:\.\d+)?=?$', w['text']):
                             continue
+                        if re.match(r'^\d{1,2}[/\-]\d{1,2}[/\-]\d{2,4}$', w['text']):
+                            continue
                         tokens.append(w['text'])
                 if tokens:
-                    payee = ' '.join(tokens).strip()
-                    break
+                    cand_payee = ' '.join(tokens).strip()
+                    if not _is_invalid_check_payee(cand_payee):
+                        payee = cand_payee
+                        break
 
         if not payee and order_y:
             for avg_y, line_words in check_lines:
@@ -2306,10 +2400,17 @@ def extract_check_images(file_path, temp_dir, use_history=True, client_history_f
                                 continue
                             if w['text'] in ['$', '=', '%', '/', '.'] or re.match(r'^\$?\d+(?:,\d{3})*(?:\.\d{2})?$', w['text']):
                                 continue
+                            if re.match(r'^\d{1,2}[/\-]\d{1,2}[/\-]\d{2,4}$', w['text']):
+                                continue
+                            # Skip date/amount tokens on the far right above the payee line
+                            if avg_y < order_y and w['center_x'] > (0.60 * max_x):
+                                continue
                             t_list.append(w['text'])
                         if t_list:
-                            payee = ' '.join(t_list).strip()
-                            break
+                            cand_payee = ' '.join(t_list).strip()
+                            if not _is_invalid_check_payee(cand_payee):
+                                payee = cand_payee
+                                break
 
         if not payee:
             if filename_to_check:
@@ -2372,6 +2473,25 @@ def extract_check_images(file_path, temp_dir, use_history=True, client_history_f
             )
             if conf > 0:
                 match_src = "Matched"
+
+        # 6. Smart Vision Fallback ONLY when OCR payee is invalid/missing or unmatched (e.g. cursive handwritten checks)
+        if _is_invalid_check_payee(clean_payee_val) or (conf == 0 and (not payee or payee == business_name or payee == for_payee)):
+            ai_payee, ai_chk = _vision_fallback_read_check_payee(png_path)
+            if ai_chk and not check_number:
+                check_number = ai_chk
+            if ai_payee:
+                raw_payee_val = ai_payee
+                clean_payee_val = ai_payee
+                ai_acct, ai_acct_name, ai_conf, ai_matched_desc = match_gl_account(
+                    raw_desc=ai_payee,
+                    history_rules=history_rules,
+                    default_deposit="260",
+                    default_withdrawal="500",
+                    is_deposit=False
+                )
+                if ai_conf > 0:
+                    acct_num, acct_name, conf, matched_desc = ai_acct, ai_acct_name, ai_conf, ai_matched_desc
+                    match_src = "Matched"
 
         extracted_checks.append({
             'check_number': check_number,
