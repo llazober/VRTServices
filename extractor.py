@@ -1339,10 +1339,16 @@ def run_boa_pipeline(all_pages_words, pdf_path, csv_output=None):
                 seg_lines = group_words_into_lines(seg_words, y_tol=8)
                 current_tx = None
                 last_date = None
+                boa_skip_terms = [
+                    'total', 'subtotal', 'balance', 'continued', 'credits $', 'debits $',
+                    'deposits and other credits', 'withdrawals and other debits',
+                    'other credits', 'other debits', 'service fees', 'page '
+                ]
                 for y, text in seg_lines:
+                    txt_low = text.lower().strip()
                     if any(h in text for h in ['Date Description Amount', 'Subtotal for card', 'Total withdrawals', 'Average ledger']):
                         continue
-                    if text.strip().startswith('Card account #'):
+                    if text.strip().startswith('Card account #') or re.match(r'^page\s+\d+\s+of\s+\d+', txt_low):
                         continue
                         
                     match_full = re.match(r'^(\d{2}/\d{2}/\d{2})\s+(.*)\s+(-?\d{1,3}(?:,\d{3})*\.\d{2})$', text)
@@ -1361,7 +1367,7 @@ def run_boa_pipeline(all_pages_words, pdf_path, csv_output=None):
                             'category': cat
                         }
                         details.append(current_tx)
-                    elif match_nodate and last_date and not any(k in text.lower() for k in ['total', 'subtotal', 'balance', 'continued', 'credits $', 'debits $', 'deposits and other credits', 'withdrawals and other debits']):
+                    elif match_nodate and last_date and not any(k in txt_low for k in boa_skip_terms):
                         desc = match_nodate.group(1).strip()
                         amount = abs(clean_amount(match_nodate.group(2)))
                         
@@ -1374,7 +1380,7 @@ def run_boa_pipeline(all_pages_words, pdf_path, csv_output=None):
                             }
                             details.append(current_tx)
                     else:
-                        if current_tx and not any(k in text.lower() for k in ['total', 'subtotal', 'balance', 'continued', 'credits $', 'debits $', 'deposits and other credits', 'withdrawals and other debits']):
+                        if current_tx and not any(k in txt_low for k in boa_skip_terms):
                             current_tx['description'] += " " + text.strip()
                             
     for t in details:
