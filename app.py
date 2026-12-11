@@ -2478,9 +2478,18 @@ def get_client_coa(client_name: str, parent_name: str = None) -> list[dict]:
         if conn:
             conn.close()
 
+def _normalize_client_core_key(name: str) -> str:
+    """Normalize client name ignoring punctuation, spaces, and entity suffixes (INC/LLC/CORP) for reliable rule lookup."""
+    if not name:
+        return ""
+    s = str(name).lower()
+    s = re.sub(r'\b(inc|llc|corp|corporation|co|ltd|pllc|pa|lp)\b', '', s)
+    return re.sub(r'[^a-z0-9]', '', s)
+
 def get_client_history_rules(client_name: str, parent_name: str = None) -> list[dict]:
-    """Fetch learned vendor matching rules from ClientTransactionHistory table with fallbacks for parentName."""
+    """Fetch learned vendor matching rules from ClientTransactionHistory table with fallbacks for parentName and entity suffix variations (e.g. INC vs LLC, apostrophe spacing)."""
     parent_name = normalize_parent_name(parent_name)
+    client_core = _normalize_client_core_key(client_name)
     conn = None
     rules = []
     try:
@@ -2488,21 +2497,27 @@ def get_client_history_rules(client_name: str, parent_name: str = None) -> list[
         with conn.cursor(cursor_factory=RealDictCursor) as cur:
             if client_name:
                 cur.execute('''
-                    SELECT "pattern", "description", "accountNumber", "accountName", "transactionType", "useCount", "parentName"
+                    SELECT "pattern", "description", "accountNumber", "accountName", "transactionType", "useCount", "parentName", "clientName"
                     FROM "ClientTransactionHistory"
-                    WHERE (LOWER("clientName") = LOWER(%s) OR "clientName" = 'DEFAULT')
+                    WHERE (
+                        LOWER("clientName") = LOWER(%s)
+                        OR (%s != '' AND regexp_replace(regexp_replace(LOWER("clientName"), '\\m(inc|llc|corp|corporation|co|ltd|pllc|pa|lp)\\M', '', 'g'), '[^a-z0-9]', '', 'g') = %s)
+                        OR "clientName" = 'DEFAULT'
+                    )
                       AND (LOWER("parentName") = LOWER(%s) OR "parentName" IS NULL OR "parentName" = '' OR "parentName" = 'VRT Services')
-                    ORDER BY "useCount" DESC;
-                ''', (client_name, parent_name))
+                    ORDER BY CASE WHEN "clientName" = 'DEFAULT' THEN 1 ELSE 0 END ASC, "useCount" DESC;
+                ''', (client_name, client_core, client_core, parent_name))
                 rules = cur.fetchall() or []
             
             if not rules and client_name:
                 cur.execute('''
-                    SELECT "pattern", "description", "accountNumber", "accountName", "transactionType", "useCount", "parentName"
+                    SELECT "pattern", "description", "accountNumber", "accountName", "transactionType", "useCount", "parentName", "clientName"
                     FROM "ClientTransactionHistory"
-                    WHERE LOWER("clientName") = LOWER(%s) OR "clientName" = 'DEFAULT'
-                    ORDER BY "useCount" DESC;
-                ''', (client_name,))
+                    WHERE LOWER("clientName") = LOWER(%s)
+                       OR (%s != '' AND regexp_replace(regexp_replace(LOWER("clientName"), '\\m(inc|llc|corp|corporation|co|ltd|pllc|pa|lp)\\M', '', 'g'), '[^a-z0-9]', '', 'g') = %s)
+                       OR "clientName" = 'DEFAULT'
+                    ORDER BY CASE WHEN "clientName" = 'DEFAULT' THEN 1 ELSE 0 END ASC, "useCount" DESC;
+                ''', (client_name, client_core, client_core))
                 rules = cur.fetchall() or []
 
             if not rules:
