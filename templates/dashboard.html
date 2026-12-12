@@ -9643,7 +9643,9 @@
                     const custData = await custRes.json();
                     const customers = custData.customers || [];
                     customers.forEach(c => {
-                        const name = (c.legal_name || c.display_name || '').trim();
+                        const displayName = (c.display_name || '').trim();
+                        const legalName = (c.legal_name || '').trim();
+                        const name = displayName || legalName;
                         if (!name) return;
 
                         const cType = (c.customer_type || c.type || '').trim().toLowerCase();
@@ -9655,27 +9657,38 @@
                             fType.includes('individual 1040') || fType.includes('joint account 1040');
 
                         if (isIndivOrJoint) {
-                            excludedNames.add(name.toLowerCase());
+                            if (displayName) excludedNames.add(displayName.toLowerCase());
+                            if (legalName) excludedNames.add(legalName.toLowerCase());
                         } else {
                             businessCustomerNames.push(name);
                         }
                     });
                 }
 
+                // Prefer Customer Display Name first, then append any ParentClientMap names not already represented
+                const normCore = (s) => String(s || '').toLowerCase().replace(/\b(inc|llc|corp|corporation|co|ltd|pllc|pa|lp)\b/g, '').replace(/[^a-z0-9]/g, '');
+                const seenCores = new Set();
+                const mergedList = [];
+                const pushUnique = (n) => {
+                    const clean = String(n || '').trim();
+                    if (!clean || excludedNames.has(clean.toLowerCase())) return;
+                    const core = normCore(clean) || clean.toLowerCase();
+                    if (seenCores.has(core)) return;
+                    seenCores.add(core);
+                    mergedList.push(clean);
+                };
+
+                businessCustomerNames.forEach(pushUnique);
+
                 if (mapRes && mapRes.ok) {
                     const data = await mapRes.json();
                     currentParentMappings = data.mappings || [];
                     currentParentMappings.forEach(m => {
-                        const cName = (m.clientName || '').trim();
-                        if (cName && !excludedNames.has(cName.toLowerCase())) {
-                            clientList.push(cName);
-                        }
+                        pushUnique(m.clientName);
                     });
                 }
 
-                clientList.push(...businessCustomerNames);
-
-                clientList = Array.from(new Set(clientList)).filter(Boolean);
+                clientList = mergedList.filter(Boolean);
                 if (clientList.length === 0) clientList = [CURRENT_PARENT_NAME];
 
                 ['coaClientSelect', 'historyClientSelect'].forEach(id => {

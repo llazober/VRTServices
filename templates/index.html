@@ -2657,7 +2657,7 @@
                     const custData = await custRes.json();
                     const customers = custData.customers || [];
                     customers.forEach(c => {
-                        const name = (c.legal_name || c.display_name || '').trim();
+                        const name = (c.display_name || c.legal_name || '').trim();
                         if (!name) return;
 
                         const cType = (c.customer_type || c.type || '').trim().toLowerCase();

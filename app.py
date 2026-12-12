@@ -9806,8 +9806,9 @@ async def get_clients_coa_endpoint(request: Request, clientName: str = "", paren
             conditions = []
             params = []
             if clientName:
-                conditions.append('LOWER("clientName") = LOWER(%s)')
-                params.append(clientName)
+                client_core = _normalize_client_core_key(clientName)
+                conditions.append('(LOWER("clientName") = LOWER(%s) OR (%s != \'\' AND regexp_replace(regexp_replace(LOWER("clientName"), \'\\m(inc|llc|corp|corporation|co|ltd|pllc|pa|lp)\\M\', \'\', \'g\'), \'[^a-z0-9]\', \'\', \'g\') = %s))')
+                params.extend([clientName, client_core, client_core])
             if resolved_parent:
                 conditions.append('LOWER("parentName") = LOWER(%s)')
                 params.append(resolved_parent)
@@ -10051,8 +10052,9 @@ async def get_history_rules_endpoint(request: Request, clientName: str = "", par
             conditions = []
             params = []
             if clientName:
-                conditions.append('LOWER("clientName") = LOWER(%s)')
-                params.append(clientName)
+                client_core = _normalize_client_core_key(clientName)
+                conditions.append('(LOWER("clientName") = LOWER(%s) OR (%s != \'\' AND regexp_replace(regexp_replace(LOWER("clientName"), \'\\m(inc|llc|corp|corporation|co|ltd|pllc|pa|lp)\\M\', \'\', \'g\'), \'[^a-z0-9]\', \'\', \'g\') = %s))')
+                params.extend([clientName, client_core, client_core])
             if resolved_parent:
                 conditions.append('LOWER("parentName") = LOWER(%s)')
                 params.append(resolved_parent)
