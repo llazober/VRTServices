@@ -4763,7 +4763,10 @@ DOCUSEAL_API_KEY = os.environ.get("DOCUSEAL_API_KEY", "")
 DOCUSEAL_HOST = os.environ.get("DOCUSEAL_HOST", "https://esign.vrtservices12.com").rstrip("/")
 
 @app.get("/api/debug/docuseal-config")
-async def debug_docuseal_config():
+async def debug_docuseal_config(request: Request):
+    username = get_current_username(request)
+    if not username or not is_admin_user(username):
+        raise HTTPException(status_code=403, detail="Admin authentication required.")
     host = (os.environ.get("DOCUSEAL_HOST") or DOCUSEAL_HOST or "https://esign.vrtservices12.com").rstrip("/")
     key = os.environ.get("DOCUSEAL_API_KEY") or DOCUSEAL_API_KEY or ""
     masked_key = (key[:5] + "..." + key[-4:]) if len(key) > 9 else ("SET" if key else "MISSING")
@@ -10688,8 +10691,11 @@ async def support_submit(
         print(f"Error occurred while sending email: {str(e)}")
         raise HTTPException(status_code=500, detail=f"Error sending email: {str(e)}")
 
-@app.get("/api/debug/test-send-support")
-async def debug_test_send_support():
+@app.post("/api/debug/test-send-support")
+async def debug_test_send_support(request: Request):
+    username = get_current_username(request)
+    if not username or not is_admin_user(username):
+        raise HTTPException(status_code=403, detail="Admin authentication required.")
     resend_key = (
         os.environ.get("RESEND_API_KEY") or
         os.environ.get("RESEND_KEY") or
@@ -10736,8 +10742,11 @@ async def debug_test_send_support():
         "results": results
     }
 
-@app.api_route("/api/admin/clean-emails", methods=["GET", "POST"])
-async def admin_clean_emails():
+@app.post("/api/admin/clean-emails")
+async def admin_clean_emails(request: Request):
+    username = get_current_username(request)
+    if not username or not is_admin_user(username):
+        raise HTTPException(status_code=403, detail="Admin authentication required.")
     conn = None
     try:
         conn = get_db_connection()
@@ -13572,8 +13581,11 @@ async def get_version():
     return {"git_commit": commit, "build_version": BUILD_VERSION, "status": "active"}
 
 @app.get("/api/debug/inbound-status")
-async def get_inbound_status_public():
-    """Public diagnostic: checks CUST-0000 existence, last 5 webhook logs, last 5 INBOUND communications."""
+async def get_inbound_status_public(request: Request):
+    """Admin diagnostic: checks CUST-0000 existence, last 5 webhook logs, last 5 INBOUND communications."""
+    username = get_current_username(request)
+    if not username or not is_admin_user(username):
+        raise HTTPException(status_code=403, detail="Admin authentication required.")
 
     result = {}
     conn = None
@@ -13642,8 +13654,11 @@ async def get_inbound_status_public():
 
 
 @app.get("/api/debug/full-trace")
-async def get_full_trace_public():
-    """Public diagnostic endpoint — trace all customers, last 20 webhooks, and last 20 communications."""
+async def get_full_trace_public(request: Request):
+    """Admin diagnostic endpoint — trace all customers, last 20 webhooks, and last 20 communications."""
+    username = get_current_username(request)
+    if not username or not is_admin_user(username):
+        raise HTTPException(status_code=403, detail="Admin authentication required.")
     trace = {}
     try:
         conn = get_db_connection()
@@ -13668,8 +13683,11 @@ async def get_full_trace_public():
 
 
 @app.get("/api/debug/last-inbound")
-async def get_last_inbound_debug():
-    """Diagnostic endpoint to inspect raw payload and extraction of last received webhooks and communications."""
+async def get_last_inbound_debug(request: Request):
+    """Admin diagnostic endpoint to inspect raw payload and extraction of last received webhooks and communications."""
+    username = get_current_username(request)
+    if not username or not is_admin_user(username):
+        raise HTTPException(status_code=403, detail="Admin authentication required.")
     debug_info = {}
     try:
         conn = get_db_connection()
@@ -13725,9 +13743,12 @@ async def get_last_inbound_debug():
     debug_info["global_LAST_WEBHOOK_ERROR"] = LAST_WEBHOOK_ERROR
     return debug_info
 
-@app.get("/api/debug/test-comm-insert")
-async def test_comm_insert():
-    """Diagnostic: try a direct INSERT into customer_communications and return exact error."""
+@app.post("/api/debug/test-comm-insert")
+async def test_comm_insert(request: Request):
+    """Admin diagnostic: try a direct INSERT into customer_communications and return exact error."""
+    username = get_current_username(request)
+    if not username or not is_admin_user(username):
+        raise HTTPException(status_code=403, detail="Admin authentication required.")
     result = {}
     conn = None
     try:
@@ -13776,8 +13797,11 @@ async def test_comm_insert():
     return result
 
 @app.get("/api/debug/test-resend-fetch")
-async def test_resend_fetch_debug():
-    """Live diagnostic endpoint to test Resend API key & fetch responses for recent emails."""
+async def test_resend_fetch_debug(request: Request):
+    """Admin diagnostic endpoint to test Resend API key & fetch responses for recent emails."""
+    username = get_current_username(request)
+    if not username or not is_admin_user(username):
+        raise HTTPException(status_code=403, detail="Admin authentication required.")
     resend_key = (
         os.environ.get("RESEND_API_KEY") or 
         os.environ.get("RESEND_KEY") or 
