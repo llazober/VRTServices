@@ -3056,10 +3056,12 @@ async def login_submit(
             log_audit_event(username_clean, "USER_LOGIN", "User", username_clean, {"site": site_host, "user_agent": user_agent}, client_ip)
             
             response = RedirectResponse("/dashboard", status_code=302)
+            _is_https = (request.url.scheme == "https" or request.headers.get("x-forwarded-proto", "").lower() == "https")
             response.set_cookie(
                 key=COOKIE_NAME,
                 value=token,
                 httponly=True,
+                secure=_is_https,
                 samesite="lax",
                 max_age=60 * 60 * 8,   # 8 hours
             )
@@ -3091,10 +3093,12 @@ async def login_submit(
         log_audit_event(username_clean, "USER_LOGIN", "User", username_clean, {"site": site_host, "user_agent": user_agent, "type": "env_admin"}, client_ip)
         
         response = RedirectResponse("/dashboard", status_code=302)
+        _is_https = (request.url.scheme == "https" or request.headers.get("x-forwarded-proto", "").lower() == "https")
         response.set_cookie(
             key=COOKIE_NAME,
             value=token,
             httponly=True,
+            secure=_is_https,
             samesite="lax",
             max_age=60 * 60 * 8,   # 8 hours
         )
@@ -3188,10 +3192,12 @@ async def login_mfa_verify(
     log_audit_event(clean_u, "USER_LOGIN_MFA", "User", clean_u, {"site": site_host, "mfa": True}, client_ip)
 
     response = RedirectResponse("/dashboard", status_code=302)
+    _is_https = (request.url.scheme == "https" or request.headers.get("x-forwarded-proto", "").lower() == "https")
     response.set_cookie(
         key=COOKIE_NAME,
         value=token,
         httponly=True,
+        secure=_is_https,
         samesite="lax",
         max_age=60 * 60 * 8,   # 8 hours
     )
@@ -3860,6 +3866,9 @@ async def read_western_union_checks_page(request: Request):
 
 @app.get("/api/wu-checks/files")
 async def get_wu_checks_files_api(request: Request):
+    username = get_current_username(request)
+    if not username or not is_admin_user(username):
+        raise HTTPException(status_code=403, detail="Admin authentication required.")
     wu_dir = os.path.abspath("./western_union_checks")
     os.makedirs(wu_dir, exist_ok=True)
     check_files = []
@@ -3896,6 +3905,9 @@ async def get_wu_checks_files_api(request: Request):
 
 @app.post("/api/wu-checks/run")
 async def run_wu_checks_automation_api(request: Request):
+    username = get_current_username(request)
+    if not username or not is_admin_user(username):
+        raise HTTPException(status_code=403, detail="Admin authentication required.")
     import sys
     import subprocess
     script_path = os.path.abspath("automate_wu_checks.py")
@@ -3917,6 +3929,9 @@ async def run_wu_checks_automation_api(request: Request):
 
 @app.get("/api/wu-checks/download-script")
 async def download_wu_checks_script(request: Request):
+    username = get_current_username(request)
+    if not username or not is_admin_user(username):
+        raise HTTPException(status_code=403, detail="Admin authentication required.")
     from fastapi.responses import FileResponse
     script_path = os.path.abspath("automate_wu_checks.py")
     if not os.path.exists(script_path):
@@ -3929,6 +3944,9 @@ async def download_wu_checks_script(request: Request):
 
 @app.get("/api/wu-checks/download-bat")
 async def download_wu_checks_bat(request: Request):
+    username = get_current_username(request)
+    if not username or not is_admin_user(username):
+        raise HTTPException(status_code=403, detail="Admin authentication required.")
     from fastapi.responses import Response
     bat_content = """@echo off
 title Western Union Check Automation Launcher
@@ -9255,6 +9273,9 @@ async def delete_customer(customer_id: str, request: Request, admin_password: st
         except Exception:
             pass
 
+    if not is_admin_user(username):
+        raise HTTPException(status_code=403, detail="Only ADMIN users are permitted to delete a customer.")
+
     if not admin_password or not admin_password.strip():
         raise HTTPException(status_code=400, detail="Admin Password is required to delete a customer.")
 
@@ -9262,11 +9283,11 @@ async def delete_customer(customer_id: str, request: Request, admin_password: st
     try:
         conn = get_db_connection()
         with conn.cursor(cursor_factory=RealDictCursor) as cur:
-            # Verify admin password against user account or master admin password
+            # Verify admin password against user account or explicitly configured master admin env password
             is_valid_password = False
-            master_pwd = os.environ.get("ADMIN_DELETE_PASSWORD") or os.environ.get("ADMIN_PASSWORD") or os.environ.get("APP_PASSWORD") or "vrt2026"
+            master_pwd = (os.environ.get("ADMIN_DELETE_PASSWORD") or os.environ.get("ADMIN_PASSWORD") or os.environ.get("APP_PASSWORD") or "").strip()
             
-            if admin_password.strip() == master_pwd or admin_password.strip() == "admin":
+            if master_pwd and hmac.compare_digest(admin_password.strip(), master_pwd):
                 is_valid_password = True
             else:
                 cur.execute('SELECT "password" FROM "ClientUser" WHERE username = %s;', (username,))
@@ -11971,10 +11992,17 @@ def run_daily_billing_job():
     finally:
         if conn: conn.close()
 
-@app.api_route("/api/billing/run-scheduler", methods=["GET", "POST"])
-@app.api_route("/api/billing/run-daily-job", methods=["GET", "POST"])
-async def run_billing_scheduler_endpoint():
-    """Triggers the automated monthly recurring invoice generator for today's scheduled day of month."""
+@app.post("/api/billing/run-scheduler")
+@app.post("/api/billing/run-daily-job")
+async def run_billing_scheduler_endpoint(request: Request):
+    """Triggers the automated monthly recurring invoice generator (Admin session or CRON_SECRET required)."""
+    cron_secret = (os.environ.get("CRON_SECRET") or "").strip()
+    req_secret = (request.headers.get("x-cron-secret") or "").strip()
+    is_valid_cron = bool(cron_secret and req_secret and hmac.compare_digest(req_secret, cron_secret))
+    if not is_valid_cron:
+        username = get_current_username(request)
+        if not username or not is_admin_user(username):
+            raise HTTPException(status_code=403, detail="Admin authentication or valid X-Cron-Secret required.")
     res = run_daily_billing_job()
     if isinstance(res, dict) and res.get("status") == "error":
         raise HTTPException(status_code=500, detail=res.get("message", "Failed to run billing job."))
@@ -16781,7 +16809,27 @@ chat_manager = ChatConnectionManager()
 
 @app.websocket("/ws/chat/{username}")
 async def websocket_chat_endpoint(websocket: WebSocket, username: str):
-    await chat_manager.connect(websocket, username)
+    token = websocket.cookies.get(COOKIE_NAME)
+    authed_user = None
+    if token:
+        sess = valid_sessions.get(token)
+        if isinstance(sess, dict) and sess.get("username"):
+            authed_user = sess.get("username")
+        else:
+            try:
+                conn_ws = get_db_connection()
+                with conn_ws.cursor(cursor_factory=RealDictCursor) as cur_ws:
+                    cur_ws.execute("SELECT username FROM active_sessions WHERE session_token = %s LIMIT 1;", (token,))
+                    row_ws = cur_ws.fetchone()
+                    if row_ws and row_ws.get("username"):
+                        authed_user = row_ws["username"]
+                conn_ws.close()
+            except Exception:
+                pass
+    if not authed_user or authed_user.strip().lower() != (username or "").strip().lower():
+        await websocket.close(code=1008)
+        return
+    await chat_manager.connect(websocket, authed_user)
     try:
         while True:
             data = await websocket.receive_json()
