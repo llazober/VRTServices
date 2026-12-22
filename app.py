@@ -43,7 +43,12 @@ from extractor import run_extraction, extract_check_images
 import concurrent.futures
 _OCR_THREAD_POOL = concurrent.futures.ThreadPoolExecutor(max_workers=3, thread_name_prefix="ocr-worker")
 
-app = FastAPI(title="Bank Statement OCR Extractor")
+app = FastAPI(
+    title="Bank Statement OCR Extractor",
+    docs_url=None,
+    redoc_url=None,
+    openapi_url=None
+)
 
 @app.exception_handler(RequestValidationError)
 async def validation_exception_handler(request: Request, exc: RequestValidationError):
@@ -10742,26 +10747,7 @@ async def debug_test_send_support(request: Request):
         "results": results
     }
 
-@app.post("/api/admin/clean-emails")
-async def admin_clean_emails(request: Request):
-    username = get_current_username(request)
-    if not username or not is_admin_user(username):
-        raise HTTPException(status_code=403, detail="Admin authentication required.")
-    conn = None
-    try:
-        conn = get_db_connection()
-        with conn.cursor() as cur:
-            cur.execute("TRUNCATE TABLE customer_communications RESTART IDENTITY;")
-            cur.execute("TRUNCATE TABLE webhook_debug_log RESTART IDENTITY;")
-            conn.commit()
-        return {
-            "status": "success",
-            "message": "Successfully cleared all records from customer_communications and webhook_debug_log tables."
-        }
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Error truncating email tables: {str(e)}")
-    finally:
-        if conn: conn.close()
+# Removed /api/admin/clean-emails endpoint for production data safety.
 # ==============================================================================
 # BILLING & RECURRING INVOICING MODULE
 # ==============================================================================
