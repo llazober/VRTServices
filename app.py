@@ -16169,7 +16169,7 @@ async def send_tax_requirements_email(request: Request):
                 <div style="font-family:'Plus Jakarta Sans',Arial,sans-serif;line-height:1.6;color:#1e293b;max-width:620px;margin:0 auto;border:1px solid #e2e8f0;border-radius:14px;overflow:hidden;box-shadow:0 4px 12px rgba(0,0,0,0.05);">
                   <div style="background:linear-gradient(135deg,#1e3a5f,#2563eb);padding:28px 32px;">
                     <h1 style="color:#fff;margin:0;font-size:1.3rem;font-weight:700;">{parent_name}</h1>
-                    <p style="color:#bfdbfe;margin:6px 0 0;font-size:0.9rem;">Tax Year {tax_year} — Notice</p>
+                    <p style="color:#bfdbfe;margin:6px 0 0;font-size:0.9rem;">Victor Rivera</p>
                   </div>
                   <div style="padding:28px 32px;">
                     <p style="font-size:0.95rem;margin-bottom:16px;">Dear <strong>{cust_name}</strong>,</p>
