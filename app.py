@@ -16155,6 +16155,26 @@ async def send_tax_requirements_email(request: Request):
                 if not custom_body_input:
                     custom_body_input = f"Hello {cust_name},\n\nPlease review your account details or contact our office if you have any questions."
 
+                # Substitute template merge variables (case-insensitive) in both subject and body
+                _tpl_vars = {
+                    "client_name": cust_name,
+                    "customer_name": cust_name,
+                    "cust_name": cust_name,
+                    "name": cust_name,
+                    "customer_id": cust_ref,
+                    "cust_ref": cust_ref,
+                    "account_ref": cust_ref,
+                    "tax_year": str(tax_year),
+                    "year": str(tax_year),
+                    "company_name": parent_name,
+                    "parent_name": parent_name,
+                    "email": cust_email,
+                    "client_email": cust_email,
+                }
+                for _k, _v in _tpl_vars.items():
+                    custom_subj_input = re.sub(r'\{\s*' + re.escape(_k) + r'\s*\}', lambda _m, val=str(_v): val, custom_subj_input, flags=re.IGNORECASE)
+                    custom_body_input = re.sub(r'\{\s*' + re.escape(_k) + r'\s*\}', lambda _m, val=str(_v): val, custom_body_input, flags=re.IGNORECASE)
+
                 if f"[{cust_ref}]" not in custom_subj_input:
                     subject = f"{custom_subj_input} [{cust_ref}]"
                 else:
@@ -16163,7 +16183,7 @@ async def send_tax_requirements_email(request: Request):
                 if "<p>" in custom_body_input.lower() or "<br" in custom_body_input.lower() or "<div>" in custom_body_input.lower():
                     formatted_custom_body = custom_body_input
                 else:
-                    formatted_custom_body = "<br/>".join([line.strip() for line in custom_body_input.splitlines() if line.strip()])
+                    formatted_custom_body = "<br/>".join([line.strip() for line in custom_body_input.splitlines()])
 
                 html_body = f"""
                 <div style="font-family:'Plus Jakarta Sans',Arial,sans-serif;line-height:1.6;color:#1e293b;max-width:620px;margin:0 auto;border:1px solid #e2e8f0;border-radius:14px;overflow:hidden;box-shadow:0 4px 12px rgba(0,0,0,0.05);">
@@ -16172,8 +16192,6 @@ async def send_tax_requirements_email(request: Request):
                     <p style="color:#bfdbfe;margin:6px 0 0;font-size:0.9rem;">Victor Rivera</p>
                   </div>
                   <div style="padding:28px 32px;">
-                    <p style="font-size:0.95rem;margin-bottom:16px;">Dear <strong>{cust_name}</strong>,</p>
-                    
                     <div style="font-size:0.92rem;color:#334155;line-height:1.6;margin-bottom:24px;">
                       {formatted_custom_body}
                     </div>
@@ -16204,7 +16222,6 @@ async def send_tax_requirements_email(request: Request):
                 """
 
                 text_body = (
-                    f"Dear {cust_name},\n\n"
                     f"{custom_body_input}\n\n"
                     f"🔐 Portal Login Credentials:\n"
                     f"- Customer ID: {cust_ref}\n"
