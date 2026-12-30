@@ -69,7 +69,7 @@ async def add_security_and_cache_headers(request: Request, call_next):
     # Enforce HTTPS redirect if request came in via plain HTTP (exclude webhooks so 301 redirects don't break POST payloads)
     proto = request.headers.get("x-forwarded-proto", "").lower()
     path = request.url.path.lower()
-    is_webhook = any(path.startswith(p) for p in ["/api/webhook", "/api/webhooks", "/api/inbound", "/api/resend", "/api/debug"])
+    is_webhook = any(path.startswith(p) for p in ["/api/webhook", "/api/webhooks", "/api/inbound", "/api/resend", "/api/debug", "/api/twilio"])
     if proto == "http" and not is_webhook:
         url = request.url.replace(scheme="https")
         red_resp = RedirectResponse(url=str(url), status_code=301)
@@ -17384,3 +17384,222 @@ async def contact_us(req: ContactUsRequest):
         print(f"[Contact Us Email Notification Warning]: {e}")
         
     return {"status": "success", "message": "Message sent and lead added to pipeline.", "lead_id": lead_id}
+
+
+# ── TWILIO VOICE CALL FORWARDING, ANTI-SPAM FILTER & AUTO-CRM LOGGING ──────────
+def _get_twilio_numbers() -> tuple[str, str]:
+    """Returns (twilio_public_number, forward_to_cell_number) in E.164 format."""
+    tw_num = (os.environ.get("TWILIO_PHONE_NUMBER") or "+17865654733").strip()
+    cell_num = (os.environ.get("TWILIO_FORWARD_TO_CELL") or "+13059037963").strip()
+    return tw_num, cell_num
+
+
+def _is_vrt_office_hours_eastern() -> tuple[bool, str]:
+    """Checks if current US Eastern Time (America/New_York) is Mon-Fri, 8:00 AM - 6:00 PM."""
+    try:
+        import pytz
+        tz = pytz.timezone("America/New_York")
+        now_et = datetime.datetime.now(tz)
+    except Exception:
+        from zoneinfo import ZoneInfo
+        now_et = datetime.datetime.now(ZoneInfo("America/New_York"))
+    is_open = (0 <= now_et.weekday() <= 4) and (8 <= now_et.hour < 18)
+    return is_open, now_et.strftime("%m/%d/%Y %I:%M %p ET")
+
+
+def _log_twilio_call_lead(caller_phone: str, lang_code: str, location_str: str, note_text: str, recording_url: str = "") -> int | None:
+    """Logs an incoming Twilio phone call into the VRT Leads Pipeline and sends a Resend alert with the caller's real number."""
+    lead_id = None
+    clean_phone = (caller_phone or "Unknown").strip()
+    display_name = f"Phone Caller ({clean_phone})"
+    company_str = location_str if location_str else "Website / Phone Caller"
+    msg_text = note_text
+    if recording_url:
+        msg_text = f"{note_text}\nVoicemail Recording: {recording_url}"
+
+    conn = None
+    try:
+        conn = get_db_connection("VRT")
+        with conn.cursor(cursor_factory=RealDictCursor) as cur:
+            cur.execute("""
+                INSERT INTO leads (
+                    name, email, phone, company, service, status, message, notes,
+                    utm_source, lead_language, lead_source,
+                    status_changed_at, created_at, updated_at
+                )
+                VALUES (%s, %s, %s, %s, %s, 'NEW', %s, %s, 'twilio_voice', %s, 'Website / Twilio Call', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
+                RETURNING id;
+            """, (
+                display_name,
+                "phone-lead@vrtservices12.com",
+                clean_phone,
+                company_str,
+                "Phone Inquiry (Twilio)",
+                msg_text,
+                f"Twilio Call ({lang_code}) — {location_str or 'South FL / US'}",
+                lang_code,
+            ))
+            row = cur.fetchone()
+            if row:
+                lead_id = row.get("id")
+            conn.commit()
+    except Exception as db_err:
+        print(f"[Twilio Lead Auto-Log Error]: {db_err}")
+    finally:
+        if conn:
+            conn.close()
+
+    # Send instant email alert with the caller's REAL phone number
+    try:
+        _, now_str = _is_vrt_office_hours_eastern()
+        rec_html = f'<p><strong>Voicemail Recording:</strong> <a href="{recording_url}">Listen to Voicemail</a></p>' if recording_url else ""
+        send_resend_email({
+            "from": format_resend_from_header("VRT Phone Lead"),
+            "to": "notification@vrtservices12.com",
+            "subject": f"📞 New Website/Twilio Call ({lang_code}) from {clean_phone}",
+            "html": f"""
+                <h3>📞 Incoming VRT Business Call</h3>
+                <p><strong>Caller Real Number:</strong> <a href="tel:{clean_phone}">{clean_phone}</a></p>
+                <p><strong>Location:</strong> {company_str}</p>
+                <p><strong>Language Selected:</strong> {lang_code}</p>
+                <p><strong>Time (Eastern):</strong> {now_str}</p>
+                <p><strong>Notes:</strong> {note_text}</p>
+                {rec_html}
+                <p><strong>Lead Pipeline:</strong> Saved as Lead #{lead_id if lead_id else 'N/A'} (Status: NEW)</p>
+            """
+        })
+    except Exception as mail_err:
+        print(f"[Twilio Email Alert Warning]: {mail_err}")
+
+    return lead_id
+
+
+@app.api_route("/api/twilio/voice", methods=["GET", "POST"])
+async def twilio_voice_entry(request: Request):
+    """
+    Twilio Voice Webhook entry point for +17865654733.
+    - During office hours (Mon-Fri 8 AM - 6 PM ET): plays bilingual Press 1 (EN) / Press 2 (ES) anti-spam gate.
+    - After hours: plays bilingual greeting and records voicemail.
+    """
+    is_open, _ = _is_vrt_office_hours_eastern()
+    base_url = "https://vrtservices12.com"
+
+    if is_open:
+        twiml = f"""<?xml version="1.0" encoding="UTF-8"?>
+<Response>
+    <Gather numDigits="1" action="{base_url}/api/twilio/route" method="POST" timeout="6">
+        <Say voice="Polly.Joanna" language="en-US">Thank you for calling VRT Services. For English, press 1.</Say>
+        <Say voice="Polly.Lupe" language="es-US">Gracias por llamar a VRT Services. Para español, presione 2.</Say>
+    </Gather>
+    <Say voice="Polly.Joanna" language="en-US">We did not receive a selection. Please call back and press 1 or 2. Goodbye.</Say>
+    <Hangup/>
+</Response>"""
+    else:
+        twiml = f"""<?xml version="1.0" encoding="UTF-8"?>
+<Response>
+    <Say voice="Polly.Joanna" language="en-US">Thank you for calling VRT Services. Our office hours are Monday through Friday, 8 AM to 6 PM Eastern Time. Please leave your name, phone number, and a brief message after the tone.</Say>
+    <Say voice="Polly.Lupe" language="es-US">Gracias por llamar a VRT Services. Nuestro horario es de lunes a viernes, de 8 AM a 6 PM hora del Este. Por favor deje su nombre, teléfono y mensaje después del tono.</Say>
+    <Record maxLength="120" action="{base_url}/api/twilio/voicemail" method="POST" playBeep="true"/>
+    <Hangup/>
+</Response>"""
+
+    return Response(content=twiml, media_type="application/xml")
+
+
+@app.api_route("/api/twilio/route", methods=["GET", "POST"])
+async def twilio_voice_route(request: Request, background_tasks: BackgroundTasks):
+    """Handles Press 1 (English) / Press 2 (Spanish), logs lead + emails real number, and forwards to cell showing Twilio Caller ID."""
+    form_data = await request.form() if request.method == "POST" else request.query_params
+    digits = str(form_data.get("Digits") or "").strip()
+    caller_phone = str(form_data.get("From") or "").strip()
+    from_city = str(form_data.get("FromCity") or "").strip()
+    from_state = str(form_data.get("FromState") or "").strip()
+    location_str = ", ".join([p for p in [from_city, from_state] if p])
+
+    if digits not in ("1", "2"):
+        twiml = """<?xml version="1.0" encoding="UTF-8"?>
+<Response>
+    <Say voice="Polly.Joanna" language="en-US">Invalid selection. Goodbye.</Say>
+    <Hangup/>
+</Response>"""
+        return Response(content=twiml, media_type="application/xml")
+
+    lang_code = "ES" if digits == "2" else "EN"
+    tw_num, cell_num = _get_twilio_numbers()
+    base_url = "https://vrtservices12.com"
+
+    # Log to VRT Leads Pipeline & email caller's real phone number in the background so call connects with zero delay
+    background_tasks.add_task(
+        _log_twilio_call_lead,
+        caller_phone,
+        lang_code,
+        location_str,
+        f"Passed Press {digits} ({lang_code}) spam filter — forwarded to cell."
+    )
+
+    connect_say = (
+        '<Say voice="Polly.Lupe" language="es-US">Conectando su llamada, por favor espere.</Say>'
+        if lang_code == "ES" else
+        '<Say voice="Polly.Joanna" language="en-US">Connecting your call, please hold.</Say>'
+    )
+
+    twiml = f"""<?xml version="1.0" encoding="UTF-8"?>
+<Response>
+    {connect_say}
+    <Dial callerId="{tw_num}" timeout="25" action="{base_url}/api/twilio/voicemail?lang={lang_code}" method="POST">
+        <Number>{cell_num}</Number>
+    </Dial>
+</Response>"""
+    return Response(content=twiml, media_type="application/xml")
+
+
+@app.api_route("/api/twilio/voicemail", methods=["GET", "POST"])
+async def twilio_voice_voicemail(request: Request, background_tasks: BackgroundTasks):
+    """Handles unanswered forwarded calls (prompts for voicemail) and saves/emails completed voicemail recordings."""
+    form_data = await request.form() if request.method == "POST" else request.query_params
+    dial_status = str(form_data.get("DialCallStatus") or "").strip().lower()
+    recording_url = str(form_data.get("RecordingUrl") or "").strip()
+    caller_phone = str(form_data.get("From") or "").strip()
+    from_city = str(form_data.get("FromCity") or "").strip()
+    from_state = str(form_data.get("FromState") or "").strip()
+    location_str = ", ".join([p for p in [from_city, from_state] if p])
+    lang_code = str(request.query_params.get("lang") or "EN").strip().upper()
+    base_url = "https://vrtservices12.com"
+
+    # If forwarded call was answered normally, simply end the call
+    if dial_status in ("completed", "answered") and not recording_url:
+        return Response(content='<?xml version="1.0" encoding="UTF-8"?><Response><Hangup/></Response>', media_type="application/xml")
+
+    # If a voicemail recording was just completed, log & email the recording link
+    if recording_url:
+        background_tasks.add_task(
+            _log_twilio_call_lead,
+            caller_phone,
+            lang_code,
+            location_str,
+            "Caller left a voicemail.",
+            recording_url
+        )
+        thanks_say = (
+            '<Say voice="Polly.Lupe" language="es-US">Gracias por su mensaje. Le devolveremos la llamada pronto. Adiós.</Say>'
+            if lang_code == "ES" else
+            '<Say voice="Polly.Joanna" language="en-US">Thank you for your message. We will return your call shortly. Goodbye.</Say>'
+        )
+        return Response(
+            content=f'<?xml version="1.0" encoding="UTF-8"?><Response>{thanks_say}<Hangup/></Response>',
+            media_type="application/xml"
+        )
+
+    # Otherwise, forwarded call was missed/busy -> prompt for voicemail
+    vm_say = (
+        '<Say voice="Polly.Lupe" language="es-US">En este momento no podemos atender su llamada. Por favor deje su nombre, teléfono y mensaje después del tono.</Say>'
+        if lang_code == "ES" else
+        '<Say voice="Polly.Joanna" language="en-US">We are unable to take your call right now. Please leave your name, phone number, and a brief message after the tone.</Say>'
+    )
+    twiml = f"""<?xml version="1.0" encoding="UTF-8"?>
+<Response>
+    {vm_say}
+    <Record maxLength="120" action="{base_url}/api/twilio/voicemail?lang={lang_code}" method="POST" playBeep="true"/>
+    <Hangup/>
+</Response>"""
+    return Response(content=twiml, media_type="application/xml")
