@@ -2410,7 +2410,7 @@
         // Initialize language based on URL query param (?lang=es) or localStorage or browser
         (function initLanguage() {
             try {
-                const urlParams = new URLSe archParams(window.location.search);
+                const urlParams = new URLSearchParams(window.location.search);
                 const paramLang = urlParams.get('lang');
            st savedLang = localStorage.getItem('vrt_lang');
                 const browserLang = (navigator.language || navigator.userLanguage || '').toLowerCase().startsWith('es') ? 'es' : 'en';
