@@ -17453,10 +17453,21 @@ def _log_twilio_call_lead(caller_phone: str, lang_code: str, location_str: str, 
     try:
         _, now_str = _is_vrt_office_hours_eastern()
         rec_html = f'<p><strong>Voicemail Recording:</strong> <a href="{recording_url}">Listen to Voicemail</a></p>' if recording_url else ""
+        if recording_url:
+            vm_email_raw = (os.environ.get("TWILIO_VOICEMAIL_EMAIL") or "").strip()
+            if vm_email_raw:
+                vm_emails = [e.strip() for e in vm_email_raw.split(",") if e.strip()]
+                to_recipient = vm_emails[0] if len(vm_emails) == 1 else vm_emails
+            else:
+                to_recipient = "notification@vrtservices12.com"
+            email_subject = f"🎙️ New Voicemail ({lang_code}) from {clean_phone}"
+        else:
+            to_recipient = "notification@vrtservices12.com"
+            email_subject = f"📞 New Website/Twilio Call ({lang_code}) from {clean_phone}"
         send_resend_email({
             "from": format_resend_from_header("VRT Phone Lead"),
-            "to": "notification@vrtservices12.com",
-            "subject": f"📞 New Website/Twilio Call ({lang_code}) from {clean_phone}",
+            "to": to_recipient,
+            "subject": email_subject,
             "html": f"""
                 <h3>📞 Incoming VRT Business Call</h3>
                 <p><strong>Caller Real Number:</strong> <a href="tel:{clean_phone}">{clean_phone}</a></p>
