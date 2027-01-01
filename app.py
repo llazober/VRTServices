@@ -17395,7 +17395,7 @@ def _get_twilio_numbers() -> tuple[str, str]:
 
 
 def _is_vrt_office_hours_eastern() -> tuple[bool, str]:
-    """Checks if current US Eastern Time (America/New_York) is Mon-Fri, 8:00 AM - 6:00 PM."""
+    """Checks if current US Eastern Time (America/New_York) is Mon-Fri 9:00 AM - 6:00 PM or Sat 9:00 AM - 12:00 PM."""
     try:
         import pytz
         tz = pytz.timezone("America/New_York")
@@ -17403,7 +17403,8 @@ def _is_vrt_office_hours_eastern() -> tuple[bool, str]:
     except Exception:
         from zoneinfo import ZoneInfo
         now_et = datetime.datetime.now(ZoneInfo("America/New_York"))
-    is_open = (0 <= now_et.weekday() <= 4) and (8 <= now_et.hour < 18)
+    wd = now_et.weekday()
+    is_open = ((0 <= wd <= 4) and (9 <= now_et.hour < 18)) or (wd == 5 and (9 <= now_et.hour < 12))
     return is_open, now_et.strftime("%m/%d/%Y %I:%M %p ET")
 
 
@@ -17519,7 +17520,7 @@ def _mark_recording_processed(rec_key: str) -> bool:
 async def twilio_voice_entry(request: Request):
     """
     Twilio Voice Webhook entry point for +17865654733.
-    - During office hours (Mon-Fri 8 AM - 6 PM ET): plays bilingual Press 1 (EN) / Press 2 (ES) anti-spam gate.
+    - During office hours (Mon-Fri 9 AM - 6 PM ET, Sat 9 AM - 12 PM ET): plays bilingual Press 1 (EN) / Press 2 (ES) anti-spam gate.
     - After hours: plays bilingual greeting and records voicemail.
     """
     form_data = await request.form() if request.method == "POST" else request.query_params
@@ -17545,8 +17546,8 @@ async def twilio_voice_entry(request: Request):
         cb_url_xml = _build_voicemail_callback_xml(base_url, "EN", caller_phone, location_str)
         twiml = f"""<?xml version="1.0" encoding="UTF-8"?>
 <Response>
-    <Say voice="Polly.Joanna" language="en-US">Thank you for calling VRT Services. Our office hours are Monday through Friday, 8 AM to 6 PM Eastern Time. Please leave your name, phone number, and a brief message after the tone.</Say>
-    <Say voice="Polly.Lupe" language="es-US">Gracias por llamar a VRT Services. Nuestro horario es de lunes a viernes, de 8 AM a 6 PM hora del Este. Por favor deje su nombre, teléfono y mensaje después del tono.</Say>
+    <Say voice="Polly.Joanna" language="en-US">Thank you for calling VRT Services. Our office hours are Monday through Friday, 9 AM to 6 PM, and Saturday, 9 AM to 12 PM Eastern Time. Please leave your name, phone number, and a brief message after the tone.</Say>
+    <Say voice="Polly.Lupe" language="es-US">Gracias por llamar a VRT Services. Nuestro horario es de lunes a viernes, de 9 AM a 6 PM, y sábados de 9 AM a 12 PM hora del Este. Por favor deje su nombre, teléfono y mensaje después del tono.</Say>
     <Record maxLength="120" action="{base_url}/api/twilio/voicemail" method="POST" recordingStatusCallback="{cb_url_xml}" recordingStatusCallbackMethod="POST" recordingStatusCallbackEvent="completed" playBeep="true"/>
     <Hangup/>
 </Response>"""
