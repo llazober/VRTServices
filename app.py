@@ -17479,10 +17479,40 @@ def _log_twilio_call_lead(caller_phone: str, lang_code: str, location_str: str, 
                 <p><strong>Lead Pipeline:</strong> Saved as Lead #{lead_id if lead_id else 'N/A'} (Status: NEW)</p>
             """
         })
+        print(f"[Twilio Email Alert] Sent '{email_subject}' to {to_recipient}")
     except Exception as mail_err:
         print(f"[Twilio Email Alert Warning]: {mail_err}")
 
     return lead_id
+
+
+_PROCESSED_TWILIO_RECORDINGS: set[str] = set()
+
+
+def _format_twilio_recording_url(recording_url: str) -> str:
+    url = (recording_url or "").strip()
+    if url and not url.lower().endswith((".mp3", ".wav")):
+        url = f"{url}.mp3"
+    return url
+
+
+def _build_voicemail_callback_xml(base_url: str, lang_code: str, caller_phone: str, location_str: str) -> str:
+    from urllib.parse import urlencode
+    from xml.sax.saxutils import escape as xml_escape
+    qs = urlencode({"lang": lang_code, "from": caller_phone, "loc": location_str})
+    return xml_escape(f"{base_url}/api/twilio/voicemail-ready?{qs}")
+
+
+def _mark_recording_processed(rec_key: str) -> bool:
+    """Returns True if this recording has NOT been processed yet, and marks it processed."""
+    if not rec_key:
+        return True
+    if rec_key in _PROCESSED_TWILIO_RECORDINGS:
+        return False
+    if len(_PROCESSED_TWILIO_RECORDINGS) > 500:
+        _PROCESSED_TWILIO_RECORDINGS.clear()
+    _PROCESSED_TWILIO_RECORDINGS.add(rec_key)
+    return True
 
 
 @app.api_route("/api/twilio/voice", methods=["GET", "POST"])
@@ -17492,6 +17522,12 @@ async def twilio_voice_entry(request: Request):
     - During office hours (Mon-Fri 8 AM - 6 PM ET): plays bilingual Press 1 (EN) / Press 2 (ES) anti-spam gate.
     - After hours: plays bilingual greeting and records voicemail.
     """
+    form_data = await request.form() if request.method == "POST" else request.query_params
+    caller_phone = str(form_data.get("From") or "").strip()
+    from_city = str(form_data.get("FromCity") or "").strip()
+    from_state = str(form_data.get("FromState") or "").strip()
+    location_str = ", ".join([p for p in [from_city, from_state] if p])
+
     is_open, _ = _is_vrt_office_hours_eastern()
     base_url = "https://vrtservices12.com"
 
@@ -17506,11 +17542,12 @@ async def twilio_voice_entry(request: Request):
     <Hangup/>
 </Response>"""
     else:
+        cb_url_xml = _build_voicemail_callback_xml(base_url, "EN", caller_phone, location_str)
         twiml = f"""<?xml version="1.0" encoding="UTF-8"?>
 <Response>
     <Say voice="Polly.Joanna" language="en-US">Thank you for calling VRT Services. Our office hours are Monday through Friday, 8 AM to 6 PM Eastern Time. Please leave your name, phone number, and a brief message after the tone.</Say>
     <Say voice="Polly.Lupe" language="es-US">Gracias por llamar a VRT Services. Nuestro horario es de lunes a viernes, de 8 AM a 6 PM hora del Este. Por favor deje su nombre, teléfono y mensaje después del tono.</Say>
-    <Record maxLength="120" action="{base_url}/api/twilio/voicemail" method="POST" playBeep="true"/>
+    <Record maxLength="120" action="{base_url}/api/twilio/voicemail" method="POST" recordingStatusCallback="{cb_url_xml}" recordingStatusCallbackMethod="POST" recordingStatusCallbackEvent="completed" playBeep="true"/>
     <Hangup/>
 </Response>"""
 
@@ -17554,10 +17591,11 @@ async def twilio_voice_route(request: Request, background_tasks: BackgroundTasks
         '<Say voice="Polly.Joanna" language="en-US">Connecting your call, please hold.</Say>'
     )
 
+    # 15s timeout (~3-4 rings) ensures missed calls fall back to Twilio voicemail before cell carrier voicemail picks up
     twiml = f"""<?xml version="1.0" encoding="UTF-8"?>
 <Response>
     {connect_say}
-    <Dial callerId="{tw_num}" timeout="25" action="{base_url}/api/twilio/voicemail?lang={lang_code}" method="POST">
+    <Dial callerId="{tw_num}" timeout="15" action="{base_url}/api/twilio/voicemail?lang={lang_code}" method="POST">
         <Number>{cell_num}</Number>
     </Dial>
 </Response>"""
@@ -17569,7 +17607,8 @@ async def twilio_voice_voicemail(request: Request, background_tasks: BackgroundT
     """Handles unanswered forwarded calls (prompts for voicemail) and saves/emails completed voicemail recordings."""
     form_data = await request.form() if request.method == "POST" else request.query_params
     dial_status = str(form_data.get("DialCallStatus") or "").strip().lower()
-    recording_url = str(form_data.get("RecordingUrl") or "").strip()
+    recording_url = _format_twilio_recording_url(str(form_data.get("RecordingUrl") or ""))
+    recording_sid = str(form_data.get("RecordingSid") or "").strip()
     caller_phone = str(form_data.get("From") or "").strip()
     from_city = str(form_data.get("FromCity") or "").strip()
     from_state = str(form_data.get("FromState") or "").strip()
@@ -17577,20 +17616,24 @@ async def twilio_voice_voicemail(request: Request, background_tasks: BackgroundT
     lang_code = str(request.query_params.get("lang") or "EN").strip().upper()
     base_url = "https://vrtservices12.com"
 
+    print(f"[Twilio Voicemail Hook] dial_status={dial_status!r} from={caller_phone!r} has_rec={bool(recording_url)} sid={recording_sid!r}")
+
     # If forwarded call was answered normally, simply end the call
     if dial_status in ("completed", "answered") and not recording_url:
         return Response(content='<?xml version="1.0" encoding="UTF-8"?><Response><Hangup/></Response>', media_type="application/xml")
 
-    # If a voicemail recording was just completed, log & email the recording link
+    # If a voicemail recording was just completed (e.g., caller pressed # or paused), log & email the recording link
     if recording_url:
-        background_tasks.add_task(
-            _log_twilio_call_lead,
-            caller_phone,
-            lang_code,
-            location_str,
-            "Caller left a voicemail.",
-            recording_url
-        )
+        rec_key = recording_sid or recording_url
+        if _mark_recording_processed(rec_key):
+            background_tasks.add_task(
+                _log_twilio_call_lead,
+                caller_phone,
+                lang_code,
+                location_str,
+                "Caller left a voicemail.",
+                recording_url
+            )
         thanks_say = (
             '<Say voice="Polly.Lupe" language="es-US">Gracias por su mensaje. Le devolveremos la llamada pronto. Adiós.</Say>'
             if lang_code == "ES" else
@@ -17602,6 +17645,7 @@ async def twilio_voice_voicemail(request: Request, background_tasks: BackgroundT
         )
 
     # Otherwise, forwarded call was missed/busy -> prompt for voicemail
+    cb_url_xml = _build_voicemail_callback_xml(base_url, lang_code, caller_phone, location_str)
     vm_say = (
         '<Say voice="Polly.Lupe" language="es-US">En este momento no podemos atender su llamada. Por favor deje su nombre, teléfono y mensaje después del tono.</Say>'
         if lang_code == "ES" else
@@ -17610,7 +17654,35 @@ async def twilio_voice_voicemail(request: Request, background_tasks: BackgroundT
     twiml = f"""<?xml version="1.0" encoding="UTF-8"?>
 <Response>
     {vm_say}
-    <Record maxLength="120" action="{base_url}/api/twilio/voicemail?lang={lang_code}" method="POST" playBeep="true"/>
+    <Record maxLength="120" action="{base_url}/api/twilio/voicemail?lang={lang_code}" method="POST" recordingStatusCallback="{cb_url_xml}" recordingStatusCallbackMethod="POST" recordingStatusCallbackEvent="completed" playBeep="true"/>
     <Hangup/>
 </Response>"""
     return Response(content=twiml, media_type="application/xml")
+
+
+@app.api_route("/api/twilio/voicemail-ready", methods=["GET", "POST"])
+async def twilio_voicemail_ready(request: Request, background_tasks: BackgroundTasks):
+    """Async Twilio recordingStatusCallback — fires reliably even when the caller hangs up right after leaving a voicemail."""
+    form_data = await request.form() if request.method == "POST" else request.query_params
+    recording_url = _format_twilio_recording_url(str(form_data.get("RecordingUrl") or ""))
+    recording_sid = str(form_data.get("RecordingSid") or "").strip()
+    recording_status = str(form_data.get("RecordingStatus") or "").strip().lower()
+    caller_phone = str(request.query_params.get("from") or form_data.get("From") or "Unknown").strip()
+    location_str = str(request.query_params.get("loc") or "").strip()
+    lang_code = str(request.query_params.get("lang") or "EN").strip().upper()
+
+    print(f"[Twilio Recording Callback] status={recording_status!r} from={caller_phone!r} sid={recording_sid!r} url={recording_url!r}")
+
+    if recording_url and recording_status in ("", "completed"):
+        rec_key = recording_sid or recording_url
+        if _mark_recording_processed(rec_key):
+            background_tasks.add_task(
+                _log_twilio_call_lead,
+                caller_phone,
+                lang_code,
+                location_str,
+                "Caller left a voicemail.",
+                recording_url
+            )
+
+    return {"status": "ok"}
