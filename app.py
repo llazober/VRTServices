@@ -3563,7 +3563,11 @@ async def read_home_page(request: Request):
     return templates.TemplateResponse(
         request=request,
         name="home.html",
-        context={"username": username}
+        context={
+            "username": username,
+            "gtm_container_id": (os.environ.get("GTM_CONTAINER_ID") or "").strip(),
+            "google_ads_id": (os.environ.get("GOOGLE_ADS_ID") or "").strip(),
+        }
     )
 
 @app.api_route("/bookkeeping", methods=["GET", "HEAD"], response_class=HTMLResponse)
