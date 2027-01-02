@@ -10912,6 +10912,9 @@ def format_invoice_email_html(invoice: dict, customer: dict) -> str:
             </div>
         </div>
         <div style="background: #f8fafc; padding: 16px; text-align: center; border-top: 1px solid #e2e8f0; font-size: 12px; color: #94a3b8;">
+            <p style="margin: 0 0 8px 0;">
+                <a href="https://g.page/r/CY6jP9t0B0tPEBM/review" target="_blank" rel="noopener noreferrer" style="color: #d97706; font-weight: 700; text-decoration: none;">⭐ Happy with our service? Leave us a Google Review</a>
+            </p>
             © 2026 VRT Services — Authorised IRS E-File Provider | notification@vrtservices12.com
         </div>
     </div>
@@ -16132,6 +16135,9 @@ async def send_tax_requirements_email(request: Request):
                     <p style="font-size:0.8rem;color:#94a3b8;margin:0;">Account Reference: {cust_ref} &nbsp;|&nbsp; Please include this reference when replying by email.</p>
                   </div>
                   <div style="background:#f8fafc;border-top:1px solid #e2e8f0;padding:16px 32px;font-size:0.78rem;color:#94a3b8;">
+                    <p style="margin:0 0 8px 0;">
+                      <a href="https://g.page/r/CY6jP9t0B0tPEBM/review" target="_blank" rel="noopener noreferrer" style="color:#d97706;font-weight:700;text-decoration:none;">⭐ Enjoying our service? Leave us a Google Review / ¿Satisfecho con nuestro servicio? Déjanos una reseña en Google</a>
+                    </p>
                     <p style="margin:0;">This is an automated notice from <strong>{parent_name}</strong>. Please do not reply directly to this notice — use the portal link or the reply-by-email link above.</p>
                   </div>
                 </div>
@@ -16220,6 +16226,9 @@ async def send_tax_requirements_email(request: Request):
                     <p style="font-size:0.8rem;color:#94a3b8;margin:0;">Account Reference: {cust_ref} &nbsp;|&nbsp; Please include this reference when replying by email.</p>
                   </div>
                   <div style="background:#f8fafc;border-top:1px solid #e2e8f0;padding:16px 32px;font-size:0.78rem;color:#94a3b8;">
+                    <p style="margin:0 0 8px 0;">
+                      <a href="https://g.page/r/CY6jP9t0B0tPEBM/review" target="_blank" rel="noopener noreferrer" style="color:#d97706;font-weight:700;text-decoration:none;">⭐ Enjoying our service? Leave us a Google Review / ¿Satisfecho con nuestro servicio? Déjanos una reseña en Google</a>
+                    </p>
                     <p style="margin:0;">This is an automated notice from <strong>{parent_name}</strong>. Please do not reply directly to this notice — use the portal link or the reply-by-email link above.</p>
                   </div>
                 </div>
@@ -16350,6 +16359,9 @@ async def send_tax_requirements_email(request: Request):
                     <p style="font-size:0.8rem;color:#94a3b8;margin:0;">Account Reference: {cust_ref} &nbsp;|&nbsp; Please include this reference when replying by email.</p>
                   </div>
                   <div style="background:#f8fafc;border-top:1px solid #e2e8f0;padding:16px 32px;font-size:0.78rem;color:#94a3b8;">
+                    <p style="margin:0 0 8px 0;">
+                      <a href="https://g.page/r/CY6jP9t0B0tPEBM/review" target="_blank" rel="noopener noreferrer" style="color:#d97706;font-weight:700;text-decoration:none;">⭐ Enjoying our service? Leave us a Google Review / ¿Satisfecho con nuestro servicio? Déjanos una reseña en Google</a>
+                    </p>
                     <p style="margin:0;">This is an automated notice from <strong>{parent_name}</strong>. Please do not reply directly to this notice — use the portal link or the reply-by-email link above.</p>
                   </div>
                 </div>
