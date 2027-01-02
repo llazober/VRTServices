@@ -13261,8 +13261,21 @@
                 if (str.includes('Z') || str.includes('+') || str.match(/-\d{2}:\d{2}$/)) {
                     d = new Date(str);
                 } else {
-                    str = str.replace(' ', 'T');
-                    d = new Date(str + '-04:00');
+                    // Server already returns America/New_York wall-clock time (YYYY-MM-DD HH:MM:SS);
+                    // format directly so EST (-05:00) vs EDT (-04:00) is never double-shifted.
+                    const m = str.match(/^(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{2}):(\d{2})(?::(\d{2}))?)?/);
+                    if (m) {
+                        const year = m[1];
+                        const month = parseInt(m[2], 10);
+                        const day = parseInt(m[3], 10);
+                        const hr24 = parseInt(m[4] || '0', 10);
+                        const min = m[5] || '00';
+                        const sec = m[6] || '00';
+                        const ampm = hr24 >= 12 ? 'PM' : 'AM';
+                        const hr12 = (hr24 % 12) || 12;
+                        return `${month}/${day}/${year}, ${hr12}:${min}:${sec} ${ampm} ET`;
+                    }
+                    d = new Date(str.replace(' ', 'T'));
                 }
             }
             if (isNaN(d.getTime())) {
@@ -13279,7 +13292,7 @@
                 minute: '2-digit',
                 second: '2-digit',
                 hour12: true
-            });
+            }) + ' ET';
         }
 
         function formatEasternDate(dateInput) {
@@ -13293,8 +13306,11 @@
                 if (str.includes('Z') || str.includes('+') || str.match(/-\d{2}:\d{2}$/)) {
                     d = new Date(str);
                 } else {
-                    str = str.replace(' ', 'T');
-                    d = new Date(str + '-04:00');
+                    const m = str.match(/^(\d{4})-(\d{2})-(\d{2})/);
+                    if (m) {
+                        return `${parseInt(m[2], 10)}/${parseInt(m[3], 10)}/${m[1]}`;
+                    }
+                    d = new Date(str.replace(' ', 'T'));
                 }
             }
             if (isNaN(d.getTime())) d = new Date(dateInput);
